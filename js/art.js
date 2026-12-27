@@ -1,4 +1,3 @@
-
 let fuyukiTile = null;
 let ubwTile = null;
 
