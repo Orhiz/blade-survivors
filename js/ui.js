@@ -41,7 +41,7 @@ function renderServantRoster() {
     const cv = document.createElement('canvas'); cv.width = 128; cv.height = 128; drawCharPortrait(ch.id, cv);
     const nm = document.createElement('div'); nm.className = 'r-name'; nm.textContent = ch.name;
     const cl = document.createElement('div'); cl.className = 'r-cls'; cl.textContent = ch.archLabel;
-    const mt = document.createElement('div'); mt.className = 'r-meta'; mt.textContent = `${WEAPONS[ch.startWeapon].icon} ${WEAPONS[ch.startWeapon].name} · NP: ${ch.npLabel}`;
+    const mt = document.createElement('div'); mt.className = 'r-meta'; mt.innerHTML = `${WEAPONS[ch.startWeapon].icon} ${WEAPONS[ch.startWeapon].name} · NP: ${ch.npLabel}`;
     const bt = document.createElement('div'); bt.className = 'r-btn'; bt.textContent = selected ? 'ACTIVE' : (unlocked ? 'SELECT' : `UNLOCK ✦ ${ch.cost} QP`);
     card.append(cv, nm, cl, mt, bt);
     card.addEventListener('click', () => {
