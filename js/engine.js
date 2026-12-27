@@ -802,6 +802,7 @@ function render(now) {
 
   for (const p of projectiles) {
     if (p.kind === 'kanshou' || p.kind === 'overedge') {
+      if (typeof drawKanshouProj === 'function' && drawKanshouProj(p)) continue;
       ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.spin);
       const s = p.kind === 'overedge' ? 24 : 13;
       ctx.fillStyle = p.isWhite ? '#f8fafc' : '#1f2937'; ctx.strokeStyle = p.isWhite ? '#38bdf8' : '#ef4444'; ctx.lineWidth = 2;
