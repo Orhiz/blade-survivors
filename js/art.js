@@ -1,4 +1,4 @@
-```js
+
 let fuyukiTile = null;
 let ubwTile = null;
 
@@ -248,4 +248,3 @@ function renderTitleBackdrop(t) {
     ctx.restore();
   }
 }
-```
