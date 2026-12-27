@@ -1,0 +1,56 @@
+{
+  "sheet": "file_0000000009d891f5a2fa2a78d5c6e4a0-clean.png",
+  "width": 599,
+  "height": 457,
+  "frameCount": 4,
+  "frames": [
+    {
+      "id": 0,
+      "x": 2,
+      "y": 2,
+      "w": 318,
+      "h": 85,
+      "row": 0,
+      "col": 0
+    },
+    {
+      "id": 1,
+      "x": 2,
+      "y": 89,
+      "w": 313,
+      "h": 85,
+      "row": 0,
+      "col": 1
+    },
+    {
+      "id": 2,
+      "x": 2,
+      "y": 176,
+      "w": 494,
+      "h": 139,
+      "row": 0,
+      "col": 2
+    },
+    {
+      "id": 3,
+      "x": 2,
+      "y": 317,
+      "w": 479,
+      "h": 138,
+      "row": 0,
+      "col": 3
+    }
+  ],
+  "animations": {
+    "idle": [
+      0
+    ],
+    "walk": [],
+    "run": [],
+    "attack": [],
+    "slashFx": [],
+    "aura": [],
+    "hurt": [],
+    "defeat": []
+  }
+}
