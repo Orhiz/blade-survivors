@@ -1,0 +1,235 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0f0b10">
+<title>Blade Survivors: Fuyuki Night</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<canvas id="gameCanvas"></canvas>
+
+<!-- TITLE SCREEN -->
+<div id="titleScreen" class="screen">
+  <div class="title-card">
+    <div class="title-eyebrow">Holy Grail Survivors · Fan Game</div>
+    <h1 class="title-logo">BLADE SURVIVORS</h1>
+    <div class="title-sub">Fuyuki Night</div>
+
+    <div class="qp-pill">✦ <span id="menuQP">0</span> QP</div>
+
+    <div class="menu-portrait-wrap" id="menuServantPreview" title="Switch Servant">
+      <canvas id="menuPortrait" width="128" height="128"></canvas>
+      <div class="menu-portrait-info">
+        <div class="cls">Archer-Class Servant</div>
+        <div class="name">EMIYA</div>
+        <div class="np">NP: Unlimited Blade Works</div>
+      </div>
+    </div>
+
+    <div class="btn-stack">
+      <button id="playBtn" class="btn btn-primary">Deploy</button>
+      <div class="btn-row">
+        <button id="shopBtn" class="btn btn-gold">PowerUps</button>
+        <button id="servantBtn" class="btn">Servants</button>
+      </div>
+      <button id="menuAudioBtn" class="btn btn-small">🔊 Sound: ON</button>
+    </div>
+
+    <div class="stats-line">
+      <span>Best Time: <strong id="menuBestTime" style="color:#fff">00:00</strong></span>
+      <span>Best Kills: <strong id="menuBestKills" style="color:#fff">0</strong></span>
+      <span>Runs: <strong id="menuRuns" style="color:#fff">0</strong></span>
+    </div>
+    <div class="hint-touch">Touch &amp; drag anywhere to move · Tap <strong>NP</strong> when charged · WASD / Space on PC</div>
+  </div>
+</div>
+
+<!-- POWERUP SHOP SCREEN -->
+<div id="shopScreen" class="screen overlay-dim hidden">
+  <div class="panel-box">
+    <div class="panel-header">
+      <h2>✦ PowerUps Shop</h2>
+      <div class="qp-pill" style="margin:0; padding:5px 12px; font-size:13px;">✦ <span id="shopQP">0</span> QP</div>
+    </div>
+    <div class="panel-body">
+      <p class="shop-note">Permanent Servant enhancements kept across all runs. Prices scale with total ranks owned. Refund returns <strong>100% of spent QP</strong> for free!</p>
+      <div id="shopGrid" class="shop-grid"></div>
+    </div>
+    <div class="panel-footer">
+      <button id="refundBtn" class="btn btn-small btn-danger">Refund All</button>
+      <button id="shopCloseBtn" class="btn btn-small btn-gold">Back</button>
+    </div>
+  </div>
+</div>
+
+<!-- SERVANT SELECT SCREEN -->
+<div id="servantScreen" class="screen overlay-dim hidden">
+  <div class="panel-box">
+    <div class="panel-header">
+      <h2>Servants</h2>
+      <span style="font-size:11px; color:var(--gold); font-weight:700;">✦ <span id="servantQP">0</span> QP · <span id="servantCount">1 / 2</span></span>
+    </div>
+    <div class="panel-body">
+      <div id="servantRoster" class="roster-grid"></div>
+      <div id="servantMsg" class="servant-msg"></div>
+
+      <div class="servant-hero" id="servantHeroBox">
+        <canvas id="servantPortrait" width="256" height="256"></canvas>
+        <div class="servant-meta">
+          <div class="tag"></div>
+          <h3></h3>
+          <p class="servant-bio"></p>
+          <p id="servantNote" class="servant-note"></p>
+        </div>
+      </div>
+
+      <div id="servantStats" class="stat-grid"></div>
+
+      <h4 class="serif" style="color:var(--gold); margin:12px 0 4px 0; font-size:14px;">Evolution Blueprints (Max Lv.8 + Paired Passive + Boss Chest)</h4>
+      <table class="evo-table">
+        <thead><tr><th>Weapon</th><th>Passive</th><th>Evolution</th></tr></thead>
+        <tbody id="evoTableBody"></tbody>
+      </table>
+    </div>
+    <div class="panel-footer" style="justify-content:flex-end;">
+      <button id="servantCloseBtn" class="btn btn-small btn-gold">Back</button>
+    </div>
+  </div>
+</div>
+
+<!-- IN-GAME HUD -->
+<div id="hud" class="hidden">
+  <div class="xp-bar-wrap"><div id="xpFill" class="xp-bar-fill"></div></div>
+  <div class="hud-top">
+    <div class="hud-left">
+      <div class="hud-badge-row">
+        <div class="hud-chip lv">LV <span id="hudLv">1</span></div>
+        <div class="hud-chip">💀 <span id="hudKills">0</span></div>
+        <div class="hud-chip qp">✦ <span id="hudQP">0</span></div>
+      </div>
+      <div class="hp-wrap"><div id="hpFill" class="hp-fill"></div></div>
+      <div class="hp-text"><span id="hpText">100 / 100</span> <span id="reviveText" style="color:#fde68a;"></span></div>
+      <div class="inv-row" id="weaponSlots"></div>
+      <div class="inv-row" id="passiveSlots"></div>
+    </div>
+
+    <div class="hud-center">
+      <div class="timer" id="hudTimer">00:00</div>
+      <div class="stage-lbl" id="hudStage">Fuyuki Night</div>
+    </div>
+
+    <div class="hud-right">
+      <button id="hudAudioBtn" class="icon-btn" title="Sound">🔊</button>
+      <button id="pauseBtn" class="icon-btn" title="Pause">❚❚</button>
+    </div>
+  </div>
+
+  <div id="bossBar" class="boss-bar hidden">
+    <div class="boss-name" id="bossName">Shadow Giant</div>
+    <div class="boss-track"><div id="bossFill" class="boss-fill"></div></div>
+  </div>
+
+  <div id="ubwBanner" class="hidden">
+    <div class="quote" id="ubwQuote">"I am the bone of my sword..."</div>
+    <div class="np-title" id="ubwTitle">UNLIMITED BLADE WORKS</div>
+  </div>
+
+  <button id="npBtn" title="Noble Phantasm (Space / X)">
+    <svg class="np-ring" viewBox="0 0 82 82">
+      <circle cx="41" cy="41" r="37" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="5"></circle>
+      <circle id="npArc" cx="41" cy="41" r="37" fill="none" stroke="#f5c451" stroke-width="5" stroke-dasharray="232.5" stroke-dashoffset="232.5" stroke-linecap="round"></circle>
+    </svg>
+    <span class="np-label">UBW</span>
+    <span class="np-pct" id="npPct">0%</span>
+  </button>
+
+  <div id="toast" class="hidden"></div>
+</div>
+
+<!-- LEVEL UP MODAL -->
+<div id="levelUpScreen" class="screen overlay-dim hidden">
+  <div class="panel-box" style="max-width:520px;">
+    <div class="panel-header">
+      <h2><span id="lvlUpVerb">Trace On!</span> — Level <span id="lvlUpNum">2</span></h2>
+      <span id="lvlUpSub" style="font-size:11px; color:var(--cyan);">Choose 1 Projection</span>
+    </div>
+    <div class="panel-body">
+      <div id="choicesList" class="choices-list"></div>
+    </div>
+    <div class="panel-footer" style="justify-content:center;">
+      <button id="rerollBtn" class="btn btn-small btn-gold">↻ Reroll (<span id="rerollLeft">0</span>)</button>
+      <button id="skipBtn" class="btn btn-small">Skip (<span id="skipLeft">0</span>) +10 QP</button>
+    </div>
+  </div>
+</div>
+
+<!-- CHEST ROULETTE MODAL -->
+<div id="chestScreen" class="screen overlay-dim hidden">
+  <div class="panel-box" style="max-width:520px;">
+    <div class="panel-header">
+      <h2 id="chestHeader">✦ Holy Grail Relic</h2>
+    </div>
+    <div class="panel-body chest-box">
+      <div id="chestSub" style="font-size:13px; color:#fde68a;">Manifesting armaments...</div>
+      <div id="chestReel" class="chest-reel"></div>
+      <button id="chestOkBtn" class="btn btn-primary hidden" style="max-width:220px; width:100%;">Claim</button>
+    </div>
+  </div>
+</div>
+
+<!-- PAUSE MODAL -->
+<div id="pauseScreen" class="screen overlay-dim hidden">
+  <div class="panel-box" style="max-width:420px;">
+    <div class="panel-header">
+      <h2>Paused</h2>
+      <span id="pauseTime" style="color:var(--gold); font-weight:700;">00:00</span>
+    </div>
+    <div class="panel-body">
+      <div id="pauseStats" class="stat-grid" style="margin-top:0;"></div>
+      <div class="btn-stack" style="max-width:100%; margin-top:14px;">
+        <button id="resumeBtn" class="btn btn-primary">Resume</button>
+        <button id="pauseShopExitBtn" class="btn btn-danger">Abandon Run (Keep QP)</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- RUN SUMMARY / VICTORY / GAME OVER -->
+<div id="endScreen" class="screen overlay-dim hidden">
+  <div class="panel-box" style="max-width:480px;">
+    <div class="panel-header">
+      <h2 id="endTitle">Defeated</h2>
+      <span id="endBadge" style="font-size:12px; color:var(--gold); font-weight:700;"></span>
+    </div>
+    <div class="panel-body">
+      <p id="endFlavor" class="end-flavor"></p>
+      <div class="summary-grid">
+        <div class="summary-card"><div class="k">Time Survived</div><div class="v" id="sumTime">00:00</div></div>
+        <div class="summary-card"><div class="k">Enemies Slain</div><div class="v" id="sumKills">0</div></div>
+        <div class="summary-card"><div class="k">Level Reached</div><div class="v" id="sumLv">1</div></div>
+        <div class="summary-card"><div class="k">QP Earned</div><div class="v" id="sumQP">+0</div></div>
+      </div>
+      <div class="btn-stack" style="max-width:100%; margin-top:12px;">
+        <button id="endEndlessBtn" class="btn btn-primary hidden">Continue Endless Mode</button>
+        <button id="endRetryBtn" class="btn btn-primary">Play Again</button>
+        <div class="btn-row">
+          <button id="endShopBtn" class="btn btn-gold">PowerUps</button>
+          <button id="endMenuBtn" class="btn">Title</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/save.js"></script>
+<script src="js/art.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
+```
