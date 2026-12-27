@@ -1,4 +1,4 @@
-```css
+
 :root {
   --bg-dark: #0e0a0f;
   --panel: rgba(20, 15, 22, 0.94);
@@ -327,4 +327,3 @@ button { font-family: inherit; cursor: pointer; border: none; outline: none; tou
   .shop-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
   #npBtn { width: 74px; height: 74px; right: calc(14px + var(--safe-r)); bottom: calc(16px + var(--safe-b)); }
 }
-```
