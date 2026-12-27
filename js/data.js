@@ -1,4 +1,4 @@
-```js
+
 const SAVE_KEY = 'ubw_blade_survivors_v1';
 const STAGE_DURATION = 600; // 10:00 minutes to final boss
 
@@ -111,4 +111,3 @@ const UBW_QUOTES = [
   '"Yet, those hands will never hold anything."',
   '"So as I pray — Unlimited Blade Works!"'
 ];
-```
