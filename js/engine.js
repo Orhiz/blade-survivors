@@ -1,4 +1,4 @@
-```js
+
 const canvas = document.getElementById('gameCanvas');
 const ctx = canvas.getContext('2d', { alpha: false });
 
@@ -866,4 +866,3 @@ window.addEventListener('keyup', (e) => input.keys.delete(e.key.toLowerCase()));
 document.addEventListener('visibilitychange', () => { if (document.hidden && state.mode === 'playing') togglePause(); });
 window.addEventListener('resize', resize);
 window.addEventListener('orientationchange', () => setTimeout(resize, 120));
-```
