@@ -1,4 +1,4 @@
-```js
+
 function defaultSave() {
   return {
     qp: 0,
@@ -117,4 +117,3 @@ class SoundEngine {
 }
 
 const sfx = new SoundEngine();
-```
