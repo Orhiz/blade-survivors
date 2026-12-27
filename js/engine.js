@@ -121,7 +121,8 @@ function newRun() {
   player = {
     charId: activeCh.id, x: 0, y: 0, r: 14, facingX: 1, facingY: 0, moving: false, anim: 0,
     hp: 100, maxHp: 100, xp: 0, nextXp: 6, level: 1, iFrames: 0,
-    hurtAnimTimer: 0, atkAnimTimer: 0, revivalsLeft: save.powerUps.revival || 0, np: 0,
+    hurtAnimTimer: 0, atkAnimTimer: 0,
+    revivalsLeft: save.powerUps.revival || 0, np: 0,
     weapons: { [activeCh.startWeapon]: 1 }, evolved: {}, passives: {}
   };
   const st = computeStats(); player.maxHp = st.maxHp; player.hp = st.maxHp;
@@ -335,7 +336,8 @@ function fireWeapon(id, lv, evo) {
   const countBase = def.baseCount + Math.floor(lv / 2) + st.amount + (evo ? 2 : 0);
   const dmgBase = def.baseDmg * (1 + (lv - 1) * 0.16) * (evo ? 1.75 : 1);
   const area = def.baseArea * st.area * (1 + (lv - 1) * 0.05) * (evo ? 1.35 : 1);
-  const faceAng = Math.atan2(player.facingY, player.facingX); if (player.charId === 'archer' && (id === 'kanshou' || id === 'caladbolg' || id === 'caliburn')) player.atkAnimTimer = 0.26;
+  const faceAng = Math.atan2(player.facingY, player.facingX);
+  if (player.charId === 'archer' && (id === 'kanshou' || id === 'caladbolg' || id === 'caliburn')) player.atkAnimTimer = 0.26;
 
   if (id === 'kanshou') {
     const n = Math.min(8, countBase); sfx.slash();
@@ -481,7 +483,8 @@ function checkBreakableHit(x, y, r) {
 function hurtPlayer(rawDmg) {
   if (player.iFrames > 0) return;
   const st = computeStats(), dmg = Math.max(1, rawDmg - st.armor);
-  player.hp -= dmg; player.iFrames = 0.36; player.hurtAnimTimer = 0.24; state.hitFlash = 0.22; state.shake = Math.max(state.shake, 7);
+  player.hp -= dmg; player.iFrames = 0.36; player.hurtAnimTimer = 0.24;
+  state.hitFlash = 0.22; state.shake = Math.max(state.shake, 7);
   sfx.playerHit(); addFloat(player.x, player.y - 20, `-${dmg}`, '#f87171', 15);
   if (player.hp <= 0) {
     if (player.revivalsLeft > 0) {
@@ -489,7 +492,9 @@ function hurtPlayer(rawDmg) {
       sfx.revive(); state.shake = 14; enemyShots.length = 0;
       explosions.push({ x: player.x, y: player.y, r: 0, maxR: 280, color: '#fde047', life: 0.45, maxLife: 0.45, hitSet: new Set(), dmg: 70 });
       showToast('REVIVAL! Command Seal Restores You!', 2.4);
-    } else if (player.charId === 'archer' && hasArcherDefeatAnim()) { resetJoystick(); state.mode = 'defeating'; state.defeatTimer = 0; } else endRun(false);
+    } else if (player.charId === 'archer' && typeof hasArcherDefeatAnim === 'function' && hasArcherDefeatAnim()) {
+      resetJoystick(); state.mode = 'defeating'; state.defeatTimer = 0;
+    } else endRun(false);
   }
 }
 
@@ -521,7 +526,12 @@ function collectPickup(g) {
 }
 
 function update(dt) {
-  if (state.mode === 'defeating') { state.defeatTimer += dt; if (state.defeatTimer >= 0.72) endRun(false); return; } if (state.mode !== 'playing') return;
+  if (state.mode === 'defeating') {
+    state.defeatTimer += dt;
+    if (state.defeatTimer >= 0.72) endRun(false);
+    return;
+  }
+  if (state.mode !== 'playing') return;
   state.time += dt;
   if (state.shake > 0) state.shake = Math.max(0, state.shake - dt * 36);
   if (state.hitFlash > 0) state.hitFlash = Math.max(0, state.hitFlash - dt);
@@ -531,7 +541,9 @@ function update(dt) {
   if (st.maxHp !== player.maxHp) { const diff = st.maxHp - player.maxHp; player.maxHp = st.maxHp; if (diff > 0) player.hp += diff; player.hp = Math.min(player.hp, player.maxHp); }
   player.hp = Math.min(player.maxHp, player.hp + st.recovery * dt);
   if (state.ubwTimer <= 0 && state.tgTimer <= 0) player.np = Math.min(100, player.np + 0.9 * st.npRate * dt);
-  if (player.iFrames > 0) player.iFrames -= dt; if (player.hurtAnimTimer > 0) player.hurtAnimTimer -= dt; if (player.atkAnimTimer > 0) player.atkAnimTimer -= dt;
+  if (player.iFrames > 0) player.iFrames -= dt;
+  if (player.hurtAnimTimer > 0) player.hurtAnimTimer -= dt;
+  if (player.atkAnimTimer > 0) player.atkAnimTimer -= dt;
 
   const mv = getMoveVector();
   player.moving = (mv.x !== 0 || mv.y !== 0);
