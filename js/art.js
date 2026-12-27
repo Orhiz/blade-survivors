@@ -337,4 +337,60 @@ function renderTitleBackdrop(t) {
   }
 }
 
+const kbSheet = { img: null, meta: null, ready: false };
+
+function loadKbAssets() {
+  let metaOk = false, imgOk = false;
+  const finish = () => {
+    if (!metaOk || !imgOk) return;
+    if (!kbSheet.meta || !Array.isArray(kbSheet.meta.frames) || !kbSheet.meta.frames.length || !kbSheet.img.naturalWidth) return;
+    kbSheet.ready = true;
+  };
+  fetch('assets/kb-frames.json')
+    .then(r => { if (!r.ok) throw new Error('kb-frames.json HTTP ' + r.status); return r.json(); })
+    .then(d => { kbSheet.meta = d; metaOk = true; finish(); })
+    .catch(err => { console.warn('Could not load assets/kb-frames.json:', err); });
+  const img = new Image();
+  img.onload = () => { kbSheet.img = img; imgOk = true; finish(); };
+  img.onerror = () => { console.warn('Could not load assets/kb-clean.png'); };
+  img.src = 'assets/kb-clean.png';
+
+  // Optional inventory icon (replaces emoji only if assets/kb-icon.png exists)
+  const iconImg = new Image();
+  iconImg.onload = () => {
+    if (typeof WEAPONS !== 'undefined' && WEAPONS.kanshou) {
+      WEAPONS.kanshou.icon = '<img src="assets/kb-icon.png" alt="K&amp;B" style="width:1.35em;height:1.35em;vertical-align:-0.25em;object-fit:contain;border-radius:3px;image-rendering:pixelated;">';
+      try {
+        if (typeof renderServantRoster === 'function' && typeof state !== 'undefined' && state.mode === 'servant') renderServantRoster();
+        if (typeof updateHUDInventory === 'function' && typeof player !== 'undefined' && player) updateHUDInventory();
+      } catch {}
+    }
+  };
+  iconImg.src = 'assets/kb-icon.png';
+}
+
+function drawKanshouProj(p) {
+  if (!kbSheet.ready) return false;
+  const frames = kbSheet.meta.frames;
+  const isEvo = p.kind === 'overedge';
+  const idx = isEvo ? (p.isWhite ? 3 : 2) : (p.isWhite ? 1 : 0);
+  const fr = frames[idx] || frames[p.isWhite ? 1 : 0] || frames[0];
+  if (!fr) return false;
+  const targetLen = isEvo ? Math.max(66, p.r * 3.1) : Math.max(38, p.r * 3.0);
+  const scale = targetLen / Math.max(fr.w, fr.h);
+  const dw = fr.w * scale, dh = fr.h * scale;
+  ctx.save();
+  ctx.translate(p.x, p.y);
+  if (isEvo) {
+    ctx.fillStyle = p.isWhite ? 'rgba(56,189,248,0.20)' : 'rgba(220,38,38,0.22)';
+    ctx.beginPath(); ctx.arc(0, 0, targetLen * 0.44, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.rotate(p.spin);
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(kbSheet.img, fr.x, fr.y, fr.w, fr.h, -dw / 2, -dh / 2, dw, dh);
+  ctx.restore();
+  return true;
+}
+
 loadArcherSheet();
+loadKbAssets();
