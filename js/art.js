@@ -1,71 +1,6 @@
 let fuyukiTile = null;
 let ubwTile = null;
 
-// Real sprite atlas loader (assets/Cleanarcher.png + assets/Frames.json)
-const archerSheet = {
-  img: null,
-  meta: null,
-  ready: false,
-  refH: 64
-};
-
-function computeSheetRefHeight(meta) {
-  const anims = meta.animations || {};
-  const sampleIds = []
-    .concat(anims.idle || [])
-    .concat(anims.walk || [])
-    .concat(anims.run || []);
-  const heights = (sampleIds.length ? sampleIds.map(id => meta.frames[id]) : meta.frames)
-    .filter(Boolean)
-    .map(f => f.h)
-    .sort((a, b) => a - b);
-  if (!heights.length) return 64;
-  return heights[Math.floor(heights.length / 2)] || 64;
-}
-
-function loadArcherSheet() {
-  let metaLoaded = false;
-  let imgLoaded = false;
-
-  const finalize = () => {
-    if (!metaLoaded || !imgLoaded) return;
-    if (!archerSheet.meta || !Array.isArray(archerSheet.meta.frames) || !archerSheet.img.naturalWidth) return;
-    archerSheet.refH = computeSheetRefHeight(archerSheet.meta);
-    archerSheet.ready = true;
-    try {
-      if (typeof refreshMenuUI === 'function' && typeof state !== 'undefined' && state.mode === 'title') {
-        refreshMenuUI();
-      }
-      if (typeof renderServantRoster === 'function' && typeof state !== 'undefined' && state.mode === 'servant') {
-        renderServantRoster();
-      }
-    } catch {}
-  };
-
-  fetch('assets/Frames.json')
-    .then(r => { if (!r.ok) throw new Error('Frames.json HTTP ' + r.status); return r.json(); })
-    .then(data => { archerSheet.meta = data; metaLoaded = true; finalize(); })
-    .catch(err => { console.warn('Could not load assets/Frames.json:', err); });
-
-  const img = new Image();
-  img.onload = () => { archerSheet.img = img; imgLoaded = true; finalize(); };
-  img.onerror = () => { console.warn('Could not load assets/Cleanarcher.png'); };
-  img.src = 'assets/Cleanarcher.png';
-}
-
-function getArcherFrameByTag(tag, idx = 0) {
-  if (!archerSheet.ready) return null;
-  const anims = archerSheet.meta.animations || {};
-  const list = Array.isArray(anims[tag]) && anims[tag].length ? anims[tag] : null;
-  if (!list) return null;
-  const id = list[Math.abs(idx) % list.length];
-  return archerSheet.meta.frames[id] || null;
-}
-
-function hasArcherDefeatAnim() {
-  return Boolean(getArcherFrameByTag('defeat', 0));
-}
-
 function drawArcherPortrait(canvas) {
   const c = canvas.getContext('2d');
   const w = canvas.width, h = canvas.height;
@@ -73,43 +8,30 @@ function drawArcherPortrait(canvas) {
   const bg = c.createRadialGradient(w * 0.5, h * 0.35, w * 0.08, w * 0.5, h * 0.5, w * 0.72);
   bg.addColorStop(0, '#7f1d1d'); bg.addColorStop(0.55, '#2b0d14'); bg.addColorStop(1, '#0d070a');
   c.fillStyle = bg; c.fillRect(0, 0, w, h);
+  // Crossed sword silhouettes
   c.save(); c.translate(w / 2, h * 0.48);
   c.strokeStyle = 'rgba(245,196,81,0.32)'; c.lineWidth = Math.max(1, w * 0.014);
   c.beginPath(); c.arc(0, 0, w * 0.40, 0, Math.PI * 2); c.stroke();
-  c.restore();
-
-  // Use real sprite frame when loaded!
-  if (archerSheet.ready) {
-    const fr = getArcherFrameByTag('idle', 0) || archerSheet.meta.frames[0];
-    if (fr) {
-      const scale = Math.min((w * 0.88) / fr.w, (h * 0.90) / fr.h);
-      const dw = fr.w * scale, dh = fr.h * scale;
-      c.save();
-      c.imageSmoothingEnabled = false;
-      c.drawImage(archerSheet.img, fr.x, fr.y, fr.w, fr.h, (w - dw) / 2, h - dh - h * 0.04, dw, dh);
-      c.restore();
-      return;
-    }
-  }
-
-  // Fallback placeholder while loading
-  c.save(); c.translate(w / 2, h * 0.48);
   c.strokeStyle = '#1e293b'; c.lineWidth = w * 0.05;
   c.beginPath(); c.moveTo(-w * 0.36, -h * 0.24); c.lineTo(w * 0.36, h * 0.36); c.stroke();
   c.strokeStyle = '#e2e8f0'; c.lineWidth = w * 0.036;
   c.beginPath(); c.moveTo(w * 0.36, -h * 0.24); c.lineTo(-w * 0.36, h * 0.36); c.stroke();
   c.restore();
+  // Clean silhouette bust
   c.fillStyle = '#18181f';
   c.beginPath(); c.moveTo(w * 0.16, h); c.quadraticCurveTo(w * 0.2, h * 0.62, w * 0.5, h * 0.58);
   c.quadraticCurveTo(w * 0.8, h * 0.62, w * 0.84, h); c.closePath(); c.fill();
   c.fillStyle = '#dc2626';
   c.beginPath(); c.moveTo(w * 0.06, h); c.quadraticCurveTo(w * 0.12, h * 0.58, w * 0.36, h * 0.58); c.lineTo(w * 0.28, h); c.closePath(); c.fill();
   c.beginPath(); c.moveTo(w * 0.94, h); c.quadraticCurveTo(w * 0.88, h * 0.58, w * 0.64, h * 0.58); c.lineTo(w * 0.72, h); c.closePath(); c.fill();
+  // Head & spiky hair
   c.fillStyle = '#d19871'; c.beginPath(); c.arc(w * 0.5, h * 0.42, w * 0.16, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#e2e8f0'; c.fillRect(w * 0.38, h * 0.56, w * 0.24, h * 0.06);
   c.fillStyle = '#f1f5f9';
   c.beginPath(); c.moveTo(w * 0.32, h * 0.38); c.lineTo(w * 0.26, h * 0.2); c.lineTo(w * 0.38, h * 0.18);
   c.lineTo(w * 0.5, h * 0.08); c.lineTo(w * 0.62, h * 0.18); c.lineTo(w * 0.74, h * 0.2); c.lineTo(w * 0.68, h * 0.38);
   c.quadraticCurveTo(w * 0.5, h * 0.26, w * 0.32, h * 0.38); c.closePath(); c.fill();
+  // Class badge mark
   c.fillStyle = '#fff'; c.font = `800 ${Math.round(w * 0.14)}px Georgia, serif`;
   c.textAlign = 'center'; c.fillText('A', w * 0.5, h * 0.86);
 }
@@ -126,6 +48,7 @@ function drawAssassinPortrait(canvas) {
   c.fillStyle = '#e2e8f0'; c.fillRect(-w * 0.02, -h * 0.56, w * 0.04, h * 1.05);
   c.fillStyle = '#f5c451'; c.fillRect(-w * 0.07, h * 0.12, w * 0.14, h * 0.025);
   c.restore();
+  // Ponytail + kimono bust
   c.fillStyle = '#312e81';
   c.beginPath(); c.moveTo(w * 0.28, h * 0.28); c.quadraticCurveTo(w * 0.1, h * 0.45, w * 0.14, h * 0.76); c.lineTo(w * 0.34, h * 0.7); c.closePath(); c.fill();
   c.fillStyle = '#7c3aed';
@@ -133,6 +56,7 @@ function drawAssassinPortrait(canvas) {
   c.fillStyle = '#2e1065';
   c.beginPath(); c.moveTo(w * 0.06, h); c.quadraticCurveTo(w * 0.14, h * 0.58, w * 0.38, h * 0.59); c.lineTo(w * 0.34, h); c.closePath(); c.fill();
   c.beginPath(); c.moveTo(w * 0.94, h); c.quadraticCurveTo(w * 0.86, h * 0.58, w * 0.62, h * 0.59); c.lineTo(w * 0.66, h); c.closePath(); c.fill();
+  // Head & indigo hair
   c.fillStyle = '#f3d5c1'; c.beginPath(); c.arc(w * 0.5, h * 0.42, w * 0.155, 0, Math.PI * 2); c.fill();
   c.fillStyle = '#3730a3';
   c.beginPath(); c.moveTo(w * 0.32, h * 0.39); c.lineTo(w * 0.3, h * 0.2); c.lineTo(w * 0.5, h * 0.1); c.lineTo(w * 0.7, h * 0.2); c.lineTo(w * 0.68, h * 0.39);
@@ -200,56 +124,8 @@ function drawCharSprite(p) {
 }
 
 function drawArcherSprite(p) {
-  const flip = p.facingX < -0.1 ? -1 : 1;
-
-  if (archerSheet.ready) {
-    let fr = null;
-    if (state.mode === 'defeating') {
-      const defList = (archerSheet.meta.animations && archerSheet.meta.animations.defeat) || [];
-      const idx = defList.length ? Math.min(defList.length - 1, Math.floor((state.defeatTimer / 0.72) * defList.length)) : 0;
-      fr = getArcherFrameByTag('defeat', idx);
-    } else if (p.hurtAnimTimer > 0) {
-      fr = getArcherFrameByTag('hurt', Math.floor((0.24 - p.hurtAnimTimer) * 14));
-    } else if (p.moving) {
-      fr = getArcherFrameByTag('run', Math.floor(p.anim * 0.9))
-        || getArcherFrameByTag('walk', Math.floor(p.anim * 0.85));
-    } else if (state.ubwTimer > 0) {
-      fr = getArcherFrameByTag('aura', Math.floor(state.time * 6));
-    } else if (p.atkAnimTimer > 0) {
-      fr = getArcherFrameByTag('attack', Math.floor((0.26 - p.atkAnimTimer) * 20));
-    }
-    if (!fr) fr = getArcherFrameByTag('idle', Math.floor(state.time * 2)) || archerSheet.meta.frames[0];
-
-    if (fr) {
-      const targetH = 52;
-      const scale = targetH / (archerSheet.refH || 64);
-      const dw = fr.w * scale;
-      const dh = fr.h * scale;
-
-      ctx.save();
-      ctx.translate(p.x, p.y);
-      if (state.mode !== 'defeating' && p.iFrames > 0 && Math.floor(p.iFrames * 16) % 2 === 0) ctx.globalAlpha = 0.58;
-      ctx.fillStyle = 'rgba(0,0,0,0.48)';
-      ctx.beginPath(); ctx.ellipse(0, 14, 16, 6, 0, 0, Math.PI * 2); ctx.fill();
-      if (state.ubwTimer > 0) {
-        const pulse = 1 + Math.sin(state.time * 14) * 0.08;
-        ctx.strokeStyle = 'rgba(245,196,81,0.92)'; ctx.lineWidth = 2.2;
-        ctx.beginPath(); ctx.ellipse(0, 14, 26 * pulse, 10.5 * pulse, 0, 0, Math.PI * 2); ctx.stroke();
-        if (p.moving) {
-          ctx.fillStyle = 'rgba(220,38,38,0.22)';
-          ctx.beginPath(); ctx.arc(0, -10, 26 * pulse, 0, Math.PI * 2); ctx.fill();
-        }
-      }
-      ctx.scale(flip, 1);
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(archerSheet.img, fr.x, fr.y, fr.w, fr.h, -dw / 2, 14 - dh, dw, dh);
-      ctx.restore();
-      return;
-    }
-  }
-
-  // Fallback placeholder if Cleanarcher.png hasn't finished loading
   const bob = p.moving ? Math.sin(p.anim) * 2.4 : Math.sin(p.anim) * 0.9;
+  const flip = p.facingX < -0.1 ? -1 : 1;
   ctx.save(); ctx.translate(p.x, p.y);
   if (p.iFrames > 0 && Math.floor(p.iFrames * 16) % 2 === 0) ctx.globalAlpha = 0.55;
   ctx.fillStyle = 'rgba(0,0,0,0.46)'; ctx.beginPath(); ctx.ellipse(0, 14, 15, 6, 0, 0, Math.PI * 2); ctx.fill();
@@ -258,12 +134,16 @@ function drawArcherSprite(p) {
     ctx.beginPath(); ctx.ellipse(0, 14, 24, 10, 0, 0, Math.PI * 2); ctx.stroke();
   }
   ctx.scale(flip, 1);
+  // Placeholder red coat + dark torso + white hair + twin blades
   const sway = p.moving ? Math.sin(p.anim * 1.4) * 5 : 0;
   ctx.fillStyle = '#b91c1c';
   ctx.beginPath(); ctx.moveTo(-8, -3 + bob); ctx.lineTo(-16 + sway, 14 + bob); ctx.lineTo(12, 13 + bob); ctx.lineTo(8, -3 + bob); ctx.closePath(); ctx.fill();
   ctx.fillStyle = '#18181f'; ctx.fillRect(-6, -8 + bob, 12, 13);
   ctx.fillStyle = '#e2e8f0'; ctx.fillRect(-6, 3 + bob, 12, 2);
+  ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(7, 1 + bob); ctx.lineTo(17, -6 + bob); ctx.stroke();
+  ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(-7, 2 + bob); ctx.lineTo(-16, -4 + bob); ctx.stroke();
   ctx.fillStyle = '#d19871'; ctx.beginPath(); ctx.arc(0, -13 + bob, 7.5, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#f1f5f9';
   cSpikeHair(ctx, bob, '#f1f5f9');
   ctx.fillStyle = '#1e293b'; ctx.fillRect(2, -14 + bob, 2.5, 2);
   ctx.restore();
@@ -286,14 +166,16 @@ function drawAssassinSprite(p) {
     ctx.beginPath(); ctx.ellipse(0, 14, 24, 10, 0, 0, Math.PI * 2); ctx.stroke();
   }
   ctx.scale(flip, 1);
+  // Nodachi across back
   ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2.6; ctx.beginPath(); ctx.moveTo(-19, -15 + bob); ctx.lineTo(15, 11 + bob); ctx.stroke();
   ctx.strokeStyle = '#f5c451'; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(-10, -10 + bob); ctx.lineTo(-14, -5 + bob); ctx.stroke();
+  // Ponytail + purple kimono/haori
   const tail = p.moving ? Math.sin(p.anim * 1.5) * 6 : 0;
   ctx.fillStyle = '#312e81'; ctx.beginPath(); ctx.moveTo(-5, -14 + bob); ctx.lineTo(-20 + tail, -2 + bob); ctx.lineTo(-12 + tail * 0.6, -1 + bob); ctx.closePath(); ctx.fill();
   ctx.fillStyle = '#7c3aed'; ctx.beginPath(); ctx.moveTo(-8, -3 + bob); ctx.lineTo(-12, 13 + bob); ctx.lineTo(10, 13 + bob); ctx.lineTo(7, -3 + bob); ctx.closePath(); ctx.fill();
   ctx.fillStyle = '#2e1065'; ctx.fillRect(-7, -7 + bob, 14, 13);
   ctx.fillStyle = '#f3d5c1'; ctx.beginPath(); ctx.arc(0, -13 + bob, 7.2, 0, Math.PI * 2); ctx.fill();
-  cSpikeHair(ctx, bob, '#3730a3');
+  ctx.fillStyle = '#3730a3'; cSpikeHair(ctx, bob, '#3730a3');
   ctx.fillStyle = '#1e1b4b'; ctx.fillRect(2, -14 + bob, 2.5, 2);
   ctx.restore();
 }
@@ -365,5 +247,3 @@ function renderTitleBackdrop(t) {
     ctx.restore();
   }
 }
-
-loadArcherSheet();chestOkBtn'
