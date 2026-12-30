@@ -278,9 +278,20 @@ document.getElementById('servantBtn').addEventListener('click', openServants);
 document.getElementById('menuServantPreview').addEventListener('click', openServants);
 document.getElementById('servantCloseBtn').addEventListener('click', backToTitle);
 document.getElementById('refundBtn').addEventListener('click', () => { const ref = calculateRefundTotal(); if (ref <= 0) return; save.qp += ref; save.powerUps = {}; persistSave(); sfx.chest(); renderShop(); refreshMenuUI(); });
-const grantDevQP = () => { sfx.unlock(); save.qp += 5000; persistSave(); sfx.coin(); refreshMenuUI(); if (state.mode === 'shop') renderShop(); if (state.mode === 'servant') { document.getElementById('servantMsg').textContent = ''; renderServantRoster(); } };
-document.getElementById('devQpShopBtn').addEventListener('click', grantDevQP);
-document.getElementById('devQpRosterBtn').addEventListener('click', grantDevQP);
+const grantDevQP = (btn) => {
+  sfx.unlock();
+  save.qp = (Number(save.qp) || 0) + 5000;
+  persistSave();
+  sfx.coin();
+  refreshMenuUI();
+  if (state.mode === 'shop') renderShop();
+  if (state.mode === 'servant') { const sm = document.getElementById('servantMsg'); if (sm) sm.textContent = ''; renderServantRoster(); }
+  if (btn) { const old = btn.textContent; btn.textContent = '+5,000 ✓'; setTimeout(() => { btn.textContent = old; }, 450); }
+};
+document.addEventListener('click', (e) => {
+  const b = e.target && e.target.closest ? e.target.closest('#devQpShopBtn, #devQpRosterBtn') : null;
+  if (b) grantDevQP(b);
+});
 const toggleAudio = () => { save.soundOn = !save.soundOn; persistSave(); if (save.soundOn) sfx.unlock(); refreshMenuUI(); };
 document.getElementById('menuAudioBtn').addEventListener('click', toggleAudio);
 document.getElementById('hudAudioBtn').addEventListener('click', toggleAudio);
