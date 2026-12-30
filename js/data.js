@@ -12,12 +12,12 @@ const WEAPONS = {
   black_keys: { id: 'black_keys', name: 'Black Keys',       icon: '⚫', pair: 'reinforce',  evoId: 'black_keys_evo',  evoName: 'Judgement Keys',    desc: 'Rapid straight volley of Church throwing blades.',           maxLv: 8, baseDmg: 14, baseCd: 0.92, baseCount: 2, baseArea: 1.0 },
 
   // Assassin (Sasaki Kojirou) — Swordsmanship
-  monohoshizao:   { id: 'monohoshizao',   name: 'Monohoshizao',        icon: '🌙', pair: 'vitrification', evoId: 'ganryuu',         evoName: 'Hiken: Ganryuu',     desc: 'Long-reach sweeping melee nodachi slash with high cleave.',     maxLv: 8, baseDmg: 24, baseCd: 0.92, baseCount: 1, baseArea: 1.15 },
-  swallow_flurry: { id: 'swallow_flurry', name: 'Swallow Cut',         icon: '〰️', pair: 'footwork',      evoId: 'gale_swallow',    evoName: 'Gale of Swallows',   desc: 'Rapid close-range steel needle thrusts aimed at nearby foes.',  maxLv: 8, baseDmg: 16, baseCd: 0.72, baseCount: 2, baseArea: 1.0 },
-  tempest_guard:  { id: 'tempest_guard',  name: 'Steel Windmill',      icon: '🌀', pair: 'stillness',     evoId: 'iron_tempest',    evoName: 'Iron Tempest',       desc: 'Spinning curved blade vortex that parries enemy shots.',        maxLv: 8, baseDmg: 16, baseCd: 4.0,  baseCount: 2, baseArea: 1.0 },
-  moon_split:     { id: 'moon_split',     name: 'Moonlit Cross',       icon: '✖️', pair: 'whetstone',     evoId: 'twin_eclipse',    evoName: 'Twin Eclipse',       desc: 'Intersecting X-cleaves cutting wide paths across crowds.',      maxLv: 8, baseDmg: 21, baseCd: 1.48, baseCount: 2, baseArea: 1.05 },
-  temple_dash:    { id: 'temple_dash',    name: 'Crescent Step',       icon: '🌑', pair: 'gale_step',     evoId: 'gatekeeper_fall', evoName: "Gatekeeper's Fall",  desc: 'Sudden overhead ambush slashes falling onto nearby enemies.',   maxLv: 8, baseDmg: 29, baseCd: 1.85, baseCount: 2, baseArea: 1.0 },
-  iai_draw:       { id: 'iai_draw',       name: 'Iaijutsu: Quickdraw', icon: '💨', pair: 'kodachi_oil',   evoId: 'vacuum_wave',     evoName: 'Vacuum Severance',   desc: 'Razor-thin wind pressure arc sliced straight from the sheath.', maxLv: 8, baseDmg: 27, baseCd: 1.55, baseCount: 1, baseArea: 1.0 },
+  monohoshizao:   { id: 'monohoshizao',   name: 'Monohoshizao',        icon: '🌙', pair: 'vitrification', evoId: 'ganryuu',         evoName: 'Hiken: Ganryuu',     desc: 'Every 3rd swing triggers guaranteed-crit 3-arc Refraction!',    maxLv: 8, baseDmg: 24, baseCd: 0.90, baseCount: 1, baseArea: 1.15 },
+  swallow_flurry: { id: 'swallow_flurry', name: 'Swallow Cut',         icon: '〰️', pair: 'footwork',      evoId: 'gale_swallow',    evoName: 'Gale of Swallows',   desc: 'Rapid steel thrusts; +40% speed & +1 pierce while Vitrified.',  maxLv: 8, baseDmg: 16, baseCd: 0.72, baseCount: 2, baseArea: 1.0 },
+  tempest_guard:  { id: 'tempest_guard',  name: 'Steel Windmill',      icon: '🌀', pair: 'stillness',     evoId: 'iron_tempest',    evoName: 'Iron Tempest',       desc: 'Spins faster while Vitrified; parrying shots charges +2.5% NP.', maxLv: 8, baseDmg: 16, baseCd: 4.0,  baseCount: 2, baseArea: 1.0 },
+  moon_split:     { id: 'moon_split',     name: 'Moonlit Cross',       icon: '✖️', pair: 'whetstone',     evoId: 'twin_eclipse',    evoName: 'Twin Eclipse',       desc: 'X-cleaves; hits BOTH front & rear while Vitrified!',            maxLv: 8, baseDmg: 21, baseCd: 1.48, baseCount: 2, baseArea: 1.05 },
+  temple_dash:    { id: 'temple_dash',    name: 'Crescent Step',       icon: '🌑', pair: 'gale_step',     evoId: 'gatekeeper_fall', evoName: "Gatekeeper's Fall",  desc: 'Drops a forward duel line of shadow ambush slashes.',           maxLv: 8, baseDmg: 29, baseCd: 1.85, baseCount: 2, baseArea: 1.0 },
+  iai_draw:       { id: 'iai_draw',       name: 'Iaijutsu: Quickdraw', icon: '💨', pair: 'kodachi_oil',   evoId: 'vacuum_wave',     evoName: 'Vacuum Severance',   desc: 'Wind-blade draw; +55% dmg & +35% width when Vitrified!',        maxLv: 8, baseDmg: 27, baseCd: 1.55, baseCount: 1, baseArea: 1.0 },
 
   // Dexter Morgan (Original Series — Miami) — Kill Tools
   kill_knife:    { id: 'kill_knife',    name: 'Kill Knife',        icon: '🔪', pair: 'code_of_harry',      evoId: 'bay_harbor_blade', evoName: 'Bay Harbor Blade',  desc: 'Narrow stab prioritizing Vetted foes; EXECUTES sedated enemies!',  maxLv: 8, baseDmg: 22, baseCd: 0.86, baseCount: 1, baseArea: 1.05 },
@@ -83,7 +83,7 @@ const CHARS = {
     levelTitle: 'Vitrification', levelSub: 'Choose 1 Technique',
     winQuote: '"The swallows fall, the gate remains uncrossed. A fine night of steel."',
     loseQuote: '"Even a nameless blade must be honed again... Spend QP to sharpen your edge."',
-    bio: 'Master of the nodachi Monohoshizao. Agile melee duelist with +18% Crit Chance and lower HP. Exclusive pool: 6 Sword Techniques & 7 Martial passives.'
+    bio: 'Unique Loop — STILLNESS -> PARRY -> RIPOSTE: Stand still (~0.4s) to enter VITRIFIED stance (-32% CD, +22% Range, +25% Crit, & auto-PARRY riposte!). Stepping out fires Iaijutsu Step! Every 3rd Monohoshizao swing triggers guaranteed-crit 3-arc Refraction.'
   },
   dexter: {
     id: 'dexter', name: 'Dexter Morgan', title: 'Dexter Morgan (Miami)', clsLabel: 'Blood Spatter Analyst',
