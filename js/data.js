@@ -20,11 +20,11 @@ const WEAPONS = {
   iai_draw:       { id: 'iai_draw',       name: 'Iaijutsu: Quickdraw', icon: '💨', pair: 'kodachi_oil',   evoId: 'vacuum_wave',     evoName: 'Vacuum Severance',   desc: 'Razor-thin wind pressure arc sliced straight from the sheath.', maxLv: 8, baseDmg: 27, baseCd: 1.55, baseCount: 1, baseArea: 1.0 },
 
   // Dexter Morgan (Original Series — Miami) — Kill Tools
-  kill_knife:    { id: 'kill_knife',    name: 'Kill Knife',        icon: '🔪', pair: 'code_of_harry',      evoId: 'bay_harbor_blade', evoName: 'Bay Harbor Blade',  desc: 'Precise surgical forward stab & slash aimed at the nearest foe.',   maxLv: 8, baseDmg: 22, baseCd: 0.88, baseCount: 1, baseArea: 1.05 },
-  m99_syringe:   { id: 'm99_syringe',   name: 'M99 Syringe',       icon: '💉', pair: 'veterinarian_alias', evoId: 'lethal_etorphine', evoName: 'Lethal Etorphine',  desc: 'Fast tranquilizer dart that slows enemies on hit (M99).',           maxLv: 8, baseDmg: 15, baseCd: 1.15, baseCount: 2, baseArea: 1.0 },
-  blood_slides:  { id: 'blood_slides',  name: 'Blood Slides',      icon: '🩸', pair: 'wooden_slide_box',   evoId: 'trophy_collection',evoName: 'Trophy Collection', desc: 'Orbiting glass microscope trophy slides; shatters enemy shots.',    maxLv: 8, baseDmg: 15, baseCd: 4.0,  baseCount: 2, baseArea: 1.0 },
-  bone_saw:      { id: 'bone_saw',      name: 'Bone Saw',          icon: '🪚', pair: 'apron_kit',          evoId: 'dismember_saw',    evoName: 'Dismemberment Kit', desc: 'Throws spinning serrated saw arcs that cleave back through crowds.', maxLv: 8, baseDmg: 21, baseCd: 1.42, baseCount: 1, baseArea: 1.05 },
-  plastic_drop:  { id: 'plastic_drop',  name: 'Plastic Wrap',      icon: '📦', pair: 'duct_tape',          evoId: 'the_kill_room',    evoName: 'The Kill Room',     desc: 'Snaps kill-room plastic tarp zones around foes, slowing & slicing.', maxLv: 8, baseDmg: 26, baseCd: 2.05, baseCount: 2, baseArea: 1.0 },
+  kill_knife:    { id: 'kill_knife',    name: 'Kill Knife',        icon: '🔪', pair: 'code_of_harry',      evoId: 'bay_harbor_blade', evoName: 'Bay Harbor Blade',  desc: 'Narrow stab prioritizing Vetted foes; EXECUTES sedated enemies!',  maxLv: 8, baseDmg: 22, baseCd: 0.86, baseCount: 1, baseArea: 1.05 },
+  m99_syringe:   { id: 'm99_syringe',   name: 'M99 Syringe',       icon: '💉', pair: 'veterinarian_alias', evoId: 'lethal_etorphine', evoName: 'Lethal Etorphine',  desc: 'Seeks unsedated foes first, slowing 60% & priming for Execute.',    maxLv: 8, baseDmg: 14, baseCd: 1.12, baseCount: 2, baseArea: 1.0 },
+  blood_slides:  { id: 'blood_slides',  name: 'Blood Slides',      icon: '🩸', pair: 'wooden_slide_box',   evoId: 'trophy_collection',evoName: 'Trophy Collection', desc: 'Orbiting trophy slides (+4% dmg per collected Blood Slide!).',      maxLv: 8, baseDmg: 14, baseCd: 4.0,  baseCount: 2, baseArea: 1.0 },
+  bone_saw:      { id: 'bone_saw',      name: 'Bone Saw',          icon: '🪚', pair: 'apron_kit',          evoId: 'dismember_saw',    evoName: 'Dismemberment Kit', desc: 'Boomerang saw blade; deals EXECUTE bonus damage vs sedated foes!',  maxLv: 8, baseDmg: 21, baseCd: 1.42, baseCount: 1, baseArea: 1.05 },
+  plastic_drop:  { id: 'plastic_drop',  name: 'Plastic Wrap',      icon: '📦', pair: 'duct_tape',          evoId: 'the_kill_room',    evoName: 'The Kill Room',     desc: 'Lingering taped Kill Room tarp trapping (70% slow) & slicing foes.', maxLv: 8, baseDmg: 16, baseCd: 2.35, baseCount: 2, baseArea: 1.0 },
   cleaver_throw: { id: 'cleaver_throw', name: "Butcher's Cleaver", icon: '🪓', pair: 'nitrile_gloves',     evoId: 'miami_butcher',    evoName: 'Miami Butcher',     desc: 'Heavy high-impact meat cleaver ripping straight through lines.',     maxLv: 8, baseDmg: 32, baseCd: 1.65, baseCount: 1, baseArea: 1.0 }
 };
 
@@ -96,7 +96,7 @@ const CHARS = {
     levelTitle: "Tonight's the Night", levelSub: 'Choose 1 Tool',
     winQuote: '"Tonight\'s the night. And it\'s going to happen again and again."',
     loseQuote: '"Even the neatest monster makes a mistake. Review the Code and try again."',
-    bio: 'Original Miami Metro forensics expert (S1-S8). Balanced stalker with +16% Crit Chance, M99 slows, and trophy slide defense. Exclusive pool: 6 Kill Tools & 7 Forensics passives.'
+    bio: 'Unique Loop — VET -> SEDATE -> EXECUTE: Flags a VET target (+75% dmg) that drops collectible Blood Slides (+1.5% Might, +1% Crit, +4 HP). M99/Plastic primes enemies for Kill Knife & Bone Saw EXECUTE! Unhit 3s+ activates NO TRACE speed & crit dmg bonus.'
   }
 };
 
