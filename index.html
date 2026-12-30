@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0f0b10">
 <title>Crossover Survivors: Night Shift</title>
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
 
@@ -20,7 +20,7 @@
 
     <div class="qp-pill">✦ <span id="menuQP">0</span> QP</div>
 
-    <div class="menu-portrait-wrap" id="menuServantPreview" title="Switch Servant">
+    <div class="menu-portrait-wrap" id="menuServantPreview" title="Switch Fighter">
       <canvas id="menuPortrait" width="128" height="128"></canvas>
       <div class="menu-portrait-info">
         <div class="cls">Archer-Class Servant</div>
@@ -55,22 +55,23 @@
       <div class="qp-pill" style="margin:0; padding:5px 12px; font-size:13px;">✦ <span id="shopQP">0</span> QP</div>
     </div>
     <div class="panel-body">
-      <p class="shop-note">Permanent Servant enhancements kept across all runs. Prices scale with total ranks owned. Refund returns <strong>100% of spent QP</strong> for free!</p>
+      <p class="shop-note">Permanent enhancements kept across all runs. Prices scale with total ranks owned. Refund returns <strong>100% of spent QP</strong> for free!</p>
       <div id="shopGrid" class="shop-grid"></div>
     </div>
     <div class="panel-footer">
       <button id="refundBtn" class="btn btn-small btn-danger">Refund All</button>
+      <button id="devQpShopBtn" class="btn btn-small" title="Dev testing">+5,000 QP</button>
       <button id="shopCloseBtn" class="btn btn-small btn-gold">Back</button>
     </div>
   </div>
 </div>
 
-<!-- SERVANT SELECT SCREEN -->
+<!-- ROSTER / CHARACTER SELECT SCREEN -->
 <div id="servantScreen" class="screen overlay-dim hidden">
   <div class="panel-box">
     <div class="panel-header">
       <h2>Roster</h2>
-      <span style="font-size:11px; color:var(--gold); font-weight:700;">✦ <span id="servantQP">0</span> QP · <span id="servantCount">1 / 2</span></span>
+      <span style="font-size:11px; color:var(--gold); font-weight:700;">✦ <span id="servantQP">0</span> QP · <span id="servantCount">1 / 3</span></span>
     </div>
     <div class="panel-body">
       <div id="servantRoster" class="roster-grid"></div>
@@ -94,7 +95,8 @@
         <tbody id="evoTableBody"></tbody>
       </table>
     </div>
-    <div class="panel-footer" style="justify-content:flex-end;">
+    <div class="panel-footer" style="justify-content:space-between;">
+      <button id="devQpRosterBtn" class="btn btn-small" title="Dev testing">+5,000 QP</button>
       <button id="servantCloseBtn" class="btn btn-small btn-gold">Back</button>
     </div>
   </div>
@@ -137,7 +139,7 @@
     <div class="np-title" id="ubwTitle">UNLIMITED BLADE WORKS</div>
   </div>
 
-  <button id="npBtn" title="Noble Phantasm (Space / X)">
+  <button id="npBtn" title="Special Attack (Space / X)">
     <svg class="np-ring" viewBox="0 0 82 82">
       <circle cx="41" cy="41" r="37" fill="none" stroke="rgba(255,255,255,0.12)" stroke-width="5"></circle>
       <circle id="npArc" cx="41" cy="41" r="37" fill="none" stroke="#f5c451" stroke-width="5" stroke-dasharray="232.5" stroke-dashoffset="232.5" stroke-linecap="round"></circle>
@@ -173,7 +175,7 @@
       <h2 id="chestHeader">✦ Relic Chest</h2>
     </div>
     <div class="panel-body chest-box">
-      <div id="chestSub" style="font-size:13px; color:#fde68a;">Manifesting armaments...</div>
+      <div id="chestSub" style="font-size:13px; color:#fde68a;">Manifesting rewards...</div>
       <div id="chestReel" class="chest-reel"></div>
       <button id="chestOkBtn" class="btn btn-primary hidden" style="max-width:220px; width:100%;">Claim</button>
     </div>
@@ -224,10 +226,27 @@
   </div>
 </div>
 
-<script src="js/data.js?v=3"></script>
-<script src="js/save.js?v=3"></script>
-<script src="js/art.js?v=3"></script>
-<script src="js/engine.js?v=3"></script>
-<script src="js/ui.js?v=3"></script>
+<!-- On-screen JS error reporter for Android debugging -->
+<div id="errOverlay" style="display:none; position:fixed; left:8px; right:8px; bottom:8px; z-index:999; background:rgba(127,29,29,0.96); color:#fff; border:1px solid #fca5a5; border-radius:8px; padding:8px 10px; font-size:11px; font-family:monospace; word-break:break-word;"></div>
+<script>
+window.showGameErr = function (msg) {
+  var el = document.getElementById('errOverlay');
+  if (!el) return;
+  el.style.display = 'block';
+  el.textContent = 'ERROR: ' + msg;
+};
+window.addEventListener('error', function (e) {
+  window.showGameErr((e.message || 'Script error') + (e.filename ? ' [' + e.filename.split('/').pop() + ':' + e.lineno + ']' : ''));
+});
+window.addEventListener('unhandledrejection', function (e) {
+  window.showGameErr('Promise: ' + (e.reason && e.reason.message ? e.reason.message : String(e.reason)));
+});
+</script>
+
+<script src="js/data.js?v=4"></script>
+<script src="js/save.js?v=4"></script>
+<script src="js/art.js?v=4"></script>
+<script src="js/engine.js?v=4"></script>
+<script src="js/ui.js?v=4"></script>
 </body>
 </html>
