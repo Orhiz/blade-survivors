@@ -11,6 +11,7 @@ const state = {
   tgTimer: 0, tgDuration: 6, tgBlend: 0, tgPulseCd: 0,
   dpTimer: 0, dpDuration: 8, dpBlend: 0, dpPulseCd: 0,
   dexSlides: 0, dexVetTimer: 0, dexVetTarget: null, dexCleanTimer: 0,
+  assStillTimer: 0, assParryCd: 0, assSlashCount: 0, assWasStill: false,
   spawnTimer: 0, waveEventDone: {}, breakableTimer: 0,
   camX: 0, camY: 0, pendingChests: 0, toastTimer: 0, defeatTimer: 0
 };
@@ -57,6 +58,7 @@ function computeStats() {
   const pu = save.powerUps;
   const ch = (player && player.charId && CHARS[player.charId]) ? CHARS[player.charId] : getSelectedChar();
   const lvP = (id) => (player && player.passives[id]) ? player.passives[id] : 0;
+  const assVit = ch.id === 'assassin' && (state.assStillTimer >= 0.65 || state.tgTimer > 0);
   const dexSlideMight = ch.id === 'dexter' ? (state.dexSlides || 0) * 0.015 : 0;
   const might = 1 + (pu.might || 0) * 0.05 + lvP('azoth') * 0.10 + lvP('whetstone') * 0.10 + lvP('code_of_harry') * 0.10 + dexSlideMight;
   const armor = (pu.armor || 0) + lvP('shroud') + lvP('stillness') + lvP('wooden_slide_box');
@@ -66,8 +68,9 @@ function computeStats() {
   if (state.ubwTimer > 0) cd *= 0.62;
   else if (state.tgTimer > 0) cd *= 0.70;
   else if (state.dpTimer > 0) cd *= 0.66;
+  if (assVit && state.tgTimer <= 0) cd *= 0.68;
   cd = Math.max(0.32, cd);
-  const area = 1 + (pu.area || 0) * 0.08 + lvP('jewel') * 0.12 + lvP('kodachi_oil') * 0.12 + lvP('duct_tape') * 0.12;
+  const area = (1 + (pu.area || 0) * 0.08 + lvP('jewel') * 0.12 + lvP('kodachi_oil') * 0.12 + lvP('duct_tape') * 0.12) * (assVit ? 1.22 : 1);
   const projSpeed = 1 + (pu.speed || 0) * 0.12 + lvP('hawkeye') * 0.15 + lvP('vitrification') * 0.15 + lvP('veterinarian_alias') * 0.15;
   const duration = 1 + (pu.duration || 0) * 0.15 + lvP('pendant') * 0.14 + lvP('kodachi_oil') * 0.10 + lvP('duct_tape') * 0.10;
   const amount = pu.amount || 0;
@@ -80,7 +83,7 @@ function computeStats() {
   const greed = 1 + (pu.greed || 0) * 0.15 + lvP('golden') * 0.15 + lvP('discipline') * 0.14 + lvP('neat_monster') * 0.14 + (pu.curse || 0) * 0.10;
   const npRate = 1 + (pu.npRate || 0) * 0.15;
   const dexSlideCrit = ch.id === 'dexter' ? (state.dexSlides || 0) * 0.01 : 0;
-  const crit = ch.baseCrit + lvP('hawkeye') * 0.04 + lvP('vitrification') * 0.05 + lvP('veterinarian_alias') * 0.04 + (pu.luck || 0) * 0.03 + dexSlideCrit + (state.ubwTimer > 0 ? 0.30 : (state.tgTimer > 0 ? 0.35 : (state.dpTimer > 0 ? 0.38 : 0)));
+  const crit = ch.baseCrit + lvP('hawkeye') * 0.04 + lvP('vitrification') * 0.05 + lvP('veterinarian_alias') * 0.04 + (pu.luck || 0) * 0.03 + dexSlideCrit + (assVit && state.tgTimer <= 0 ? 0.25 : 0) + (state.ubwTimer > 0 ? 0.30 : (state.tgTimer > 0 ? 0.35 : (state.dpTimer > 0 ? 0.38 : 0)));
   return { might, armor, maxHp, recovery, cd, area, projSpeed, duration, amount, moveSpeed, magnet, luck, growth, curse, greed, npRate, crit };
 }
 
@@ -124,6 +127,7 @@ function newRun() {
   state.tgTimer = 0; state.tgBlend = 0; state.tgPulseCd = 0;
   state.dpTimer = 0; state.dpBlend = 0; state.dpPulseCd = 0;
   state.dexSlides = 0; state.dexVetTimer = 0.5; state.dexVetTarget = null; state.dexCleanTimer = 0;
+  state.assStillTimer = 0; state.assParryCd = 0; state.assSlashCount = 0; state.assWasStill = false;
   state.spawnTimer = 0; state.waveEventDone = {}; state.breakableTimer = 2;
   state.camX = 0; state.camY = 0; state.pendingChests = 0; state.defeatTimer = 0;
   player = {
@@ -151,7 +155,7 @@ function damageEnemy(e, rawDmg, kx = 0, ky = 0, knock = 65, isExec = false) {
   if (e.dead) return;
   const st = computeStats();
   const isDex = player && player.charId === 'dexter';
-  const isCrit = Math.random() < st.crit;
+  const isCrit = (isExec === 'crit') || Math.random() < st.crit;
   const critMult = (isDex && state.dexCleanTimer >= 3) ? 2.15 : 1.85;
   const vetMult = (isDex && e === state.dexVetTarget) ? 1.75 : 1;
   const sedated = e.slowTimer > 0 || e.trapTimer > 0;
@@ -300,28 +304,31 @@ function triggerUBW() {
   }
 }
 
-function spawnTGSlashBurst(cx, cy, r, dmg) {
+function spawnTGSlashBurst(cx, cy, r, dmg, forceCrit = false) {
   const base = Math.random() * Math.PI * 2;
   for (let k = 0; k < 3; k++) {
-    slashes.push({ x: cx, y: cy, fixed: true, ang: base + (Math.PI * 2 * k) / 3, r, life: 0.30, maxLife: 0.30, arcHalf: 1.38, lineW: 19, coreW: 6, color: k === 1 ? '#38bdf8' : '#818cf8', coreColor: '#f8fafc', dmg, hitSet: new Set() });
+    slashes.push({ x: cx, y: cy, fixed: true, ang: base + (Math.PI * 2 * k) / 3, r, life: 0.30, maxLife: 0.30, arcHalf: 1.38, lineW: 19, coreW: 6, color: k === 1 ? '#38bdf8' : '#818cf8', coreColor: '#f8fafc', dmg, hitSet: new Set(), exec: forceCrit ? 'crit' : false });
   }
   for (let s = enemyShots.length - 1; s >= 0; s--) {
     const es = enemyShots[s];
-    if (Math.hypot(es.x - cx, es.y - cy) < r + es.r + 12) { addBurst(es.x, es.y, '#818cf8', 4, 90); enemyShots.splice(s, 1); }
+    if (Math.hypot(es.x - cx, es.y - cy) < r + es.r + 16) { addBurst(es.x, es.y, '#818cf8', 4, 90); enemyShots.splice(s, 1); }
   }
 }
 
 function activateTsubameGaeshi(st) {
-  state.tgDuration = 6.0 * st.duration; state.tgTimer = state.tgDuration;
-  state.tgPulseCd = 0.6; state.ubwQuoteTimer = 2.2; state.shake = 15; state.hitFlash = 0.25;
-  player.iFrames = Math.max(player.iFrames, 1.3);
+  state.tgDuration = 5.0 * st.duration; state.tgTimer = state.tgDuration;
+  state.tgPulseCd = 0.55; state.assParryCd = 0; state.assStillTimer = 1.0;
+  state.ubwQuoteTimer = 2.2; state.shake = 16; state.hitFlash = 0.26;
+  player.iFrames = Math.max(player.iFrames, 1.4);
   const b = document.getElementById('ubwBanner');
   document.getElementById('ubwTitle').textContent = 'TSUBAME GAESHI';
   document.getElementById('ubwQuote').textContent = '"Three concurrent blades — space itself yields."';
   b.classList.remove('hidden');
-  spawnTGSlashBurst(player.x, player.y, 195 * st.area, 85);
-  const tgt = nearestEnemy(player.x, player.y, 440);
-  if (tgt) spawnTGSlashBurst(tgt.x, tgt.y, 120 * st.area, 55);
+  enemyShots.length = 0;
+  spawnTGSlashBurst(player.x, player.y, 195 * st.area, 92, true);
+  const prio = enemies.filter(e => !e.dead && Math.hypot(e.x - player.x, e.y - player.y) < 520)
+    .sort((a, b) => (b.boss ? 2 : (b.elite ? 1 : 0)) - (a.boss ? 2 : (a.elite ? 1 : 0)) || b.maxHp - a.maxHp).slice(0, 2);
+  for (const tg of prio) spawnTGSlashBurst(tg.x, tg.y, 130 * st.area, 68, true);
 }
 
 function updateSpecials(dt) {
@@ -349,8 +356,10 @@ function updateSpecials(dt) {
     state.tgPulseCd -= dt;
     if (state.tgPulseCd <= 0) {
       state.tgPulseCd = 0.65; sfx.slash();
-      const st = computeStats(), tgt = nearestEnemy(player.x, player.y, 380);
-      spawnTGSlashBurst(tgt ? tgt.x : player.x, tgt ? tgt.y : player.y, 125 * st.area, 48);
+      const st = computeStats();
+      const prio = enemies.filter(e => !e.dead && Math.hypot(e.x - player.x, e.y - player.y) < 440)
+        .sort((a, b) => (b.boss ? 2 : (b.elite ? 1 : 0)) - (a.boss ? 2 : (a.elite ? 1 : 0)) || b.maxHp - a.maxHp)[0];
+      spawnTGSlashBurst(prio ? prio.x : player.x, prio ? prio.y : player.y, 132 * st.area, 56, true);
     }
     if (state.tgTimer <= 0) { state.tgTimer = 0; document.getElementById('ubwBanner').classList.add('hidden'); showToast('Vitrification Faded...', 1.5); }
   } else state.tgBlend = Math.max(0, state.tgBlend - dt * 1.4);
@@ -503,46 +512,58 @@ function fireWeapon(id, lv, evo) {
     }
   } else if (id === 'monohoshizao') {
     sfx.slash();
-    const target = nearestEnemy(player.x, player.y, 360);
+    const target = nearestEnemy(player.x, player.y, 380);
     const base = target ? Math.atan2(target.y - player.y, target.x - player.x) : faceAng;
-    const swings = evo ? 3 : (lv >= 7 ? 3 : (lv >= 4 ? 2 : 1));
-    for (let k = 0; k < swings; k++) {
-      const off = evo ? (k - 1) * 0.62 : (swings === 2 ? k * Math.PI : (swings === 3 ? (k - 1) * 1.05 : 0));
-      slashes.push({ x: player.x, y: player.y, ang: base + off, r: (evo ? 132 : 96) * area, life: evo ? 0.25 : 0.22, maxLife: evo ? 0.25 : 0.22, arcHalf: evo ? 1.45 : 1.30, lineW: evo ? 18 : 13, coreW: evo ? 5 : 3.5, color: evo ? '#38bdf8' : '#818cf8', coreColor: '#f8fafc', dmg: dmgBase * (evo ? 1.15 : 1), hitSet: new Set(), evo });
+    state.assSlashCount = ((state.assSlashCount || 0) + 1) % 3;
+    const isRefract = state.assSlashCount === 0;
+    if (isRefract) {
+      addFloat(player.x, player.y - 26, 'III', '#38bdf8', 14);
+      for (let k = 0; k < 3; k++) {
+        slashes.push({ x: player.x, y: player.y, ang: base + (k - 1) * 0.58, r: (evo ? 148 : 114) * area, life: 0.26, maxLife: 0.26, arcHalf: 1.42, lineW: evo ? 19 : 14, coreW: 5, color: k === 1 ? '#38bdf8' : '#818cf8', coreColor: '#ffffff', dmg: dmgBase * (evo ? 1.45 : 1.35), hitSet: new Set(), evo, exec: 'crit' });
+      }
+      if (evo) slashes.push({ x: player.x, y: player.y, ang: base + Math.PI, r: 120 * area, life: 0.25, maxLife: 0.25, arcHalf: 1.3, lineW: 16, coreW: 4, color: '#a78bfa', coreColor: '#f8fafc', dmg: dmgBase * 1.2, hitSet: new Set(), evo, exec: 'crit' });
+    } else {
+      const swings = evo ? 2 : (lv >= 5 ? 2 : 1);
+      for (let k = 0; k < swings; k++) {
+        slashes.push({ x: player.x, y: player.y, ang: base + (k === 1 ? Math.PI : 0), r: (evo ? 132 : 98) * area, life: 0.22, maxLife: 0.22, arcHalf: evo ? 1.42 : 1.28, lineW: evo ? 18 : 13, coreW: evo ? 5 : 3.5, color: evo ? '#38bdf8' : '#818cf8', coreColor: '#f8fafc', dmg: dmgBase * (evo ? 1.15 : 1), hitSet: new Set(), evo });
+      }
     }
-    if (evo) slashes.push({ x: player.x, y: player.y, ang: base + Math.PI, r: 112 * area, life: 0.24, maxLife: 0.24, arcHalf: 1.25, lineW: 15, coreW: 4, color: '#a78bfa', coreColor: '#f8fafc', dmg: dmgBase, hitSet: new Set(), evo });
   } else if (id === 'swallow_flurry') {
+    const vit = state.assStillTimer >= 0.65 || state.tgTimer > 0;
     const n = Math.min(8, 2 + Math.floor(lv / 2) + st.amount + (evo ? 3 : 0)); sfx.slash();
-    const target = nearestEnemy(player.x, player.y, 440);
+    const target = nearestEnemy(player.x, player.y, 460);
     const base = target ? Math.atan2(target.y - player.y, target.x - player.x) : faceAng;
     for (let i = 0; i < n; i++) {
       const ang = base + (i - (n - 1) / 2) * (evo ? 0.16 : 0.13) + (Math.random() - 0.5) * 0.05;
-      const spd = (evo ? 700 : 600) * st.projSpeed;
-      projectiles.push({ kind: evo ? 'gale_swallow' : 'swallow_cut', x: player.x, y: player.y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, ang, dmg: dmgBase, pierce: evo ? 3 : 1, r: (evo ? 12 : 9) * area, life: evo ? 0.68 : 0.52, hitSet: new Set(), evo });
+      const spd = (evo ? 700 : 600) * st.projSpeed * (vit ? 1.4 : 1);
+      projectiles.push({ kind: evo ? 'gale_swallow' : 'swallow_cut', x: player.x, y: player.y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, ang, dmg: dmgBase * (vit ? 1.15 : 1), pierce: (evo ? 3 : 1) + (vit ? 1 : 0), r: (evo ? 12 : 9) * area, life: evo ? 0.68 : 0.52, hitSet: new Set(), evo });
     }
   } else if (id === 'moon_split') {
+    const vit = state.assStillTimer >= 0.65 || state.tgTimer > 0;
     sfx.slash();
     const target = nearestEnemy(player.x, player.y, 380);
     const base = target ? Math.atan2(target.y - player.y, target.x - player.x) : faceAng;
-    for (let set = 0; set < (evo ? 2 : 1); set++) {
+    for (let set = 0; set < ((evo || vit) ? 2 : 1); set++) {
       const dir = base + (set === 1 ? Math.PI : 0);
       [-0.50, 0.50].forEach((off, idx) => slashes.push({ x: player.x, y: player.y, ang: dir + off, r: (evo ? 142 : 102) * area, life: 0.24, maxLife: 0.24, arcHalf: 0.95, lineW: evo ? 17 : 12, coreW: 4, color: idx === 0 ? '#a78bfa' : '#38bdf8', coreColor: '#fff', dmg: dmgBase * (evo ? 1.2 : 1), hitSet: new Set(), evo }));
     }
   } else if (id === 'temple_dash') {
-    const n = Math.min(8, 2 + Math.floor(lv * 0.7) + st.amount + (evo ? 3 : 0));
+    const target = nearestEnemy(player.x, player.y, 460);
+    const base = target ? Math.atan2(target.y - player.y, target.x - player.x) : faceAng;
+    const n = Math.min(7, 3 + Math.floor(lv / 2) + st.amount + (evo ? 2 : 0));
     for (let i = 0; i < n; i++) {
-      let tx = player.x + (Math.random() - 0.5) * 340, ty = player.y + (Math.random() - 0.5) * 280;
-      if (enemies.length && Math.random() < 0.85) { const e = enemies[Math.floor(Math.random() * enemies.length)]; tx = e.x + (Math.random() - 0.5) * 28; ty = e.y + (Math.random() - 0.5) * 28; }
-      fallingSwords.push({ kind: 'shadow_cut', tx, ty, delay: 0.16 + i * 0.06, r: (evo ? 62 : 44) * area, dmg: dmgBase, struck: false, linger: 0.32, evo });
+      const dist = 56 + i * 52;
+      fallingSwords.push({ kind: 'shadow_cut', tx: player.x + Math.cos(base) * dist, ty: player.y + Math.sin(base) * dist, delay: 0.10 + i * 0.06, r: (evo ? 62 : 46) * area, dmg: dmgBase, struck: false, linger: 0.34, evo });
     }
   } else if (id === 'iai_draw') {
+    const vit = state.assStillTimer >= 0.65 || state.tgTimer > 0;
     sfx.slash();
     const n = Math.min(4, 1 + Math.floor(lv / 4) + st.amount + (evo ? 1 : 0));
     const target = nearestEnemy(player.x, player.y, 580);
     const base = target ? Math.atan2(target.y - player.y, target.x - player.x) : faceAng;
     for (let i = 0; i < n; i++) {
       const ang = base + (i - (n - 1) / 2) * 0.24, spd = (evo ? 580 : 490) * st.projSpeed;
-      projectiles.push({ kind: evo ? 'vacuum_wave' : 'iai_wave', x: player.x, y: player.y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, ang, dmg: dmgBase, pierce: evo ? 8 : 4, r: (evo ? 32 : 21) * area, life: 0.92, hitSet: new Set(), evo });
+      projectiles.push({ kind: evo ? 'vacuum_wave' : 'iai_wave', x: player.x, y: player.y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, ang, dmg: dmgBase * (vit ? 1.55 : 1), pierce: evo ? 8 : 4, r: (evo ? 32 : 21) * area * (vit ? 1.35 : 1), life: 0.92, hitSet: new Set(), evo });
     }
   }
 }
@@ -555,11 +576,15 @@ function updateOrbitals(id, spinDir, cdField, sparkCol) {
   const slideBonus = id === 'blood_slides' ? (1 + (state.dexSlides || 0) * 0.04) : 1;
   const dmg = WEAPONS[id].baseDmg * (1 + (lv - 1) * 0.18) * (evo ? 1.8 : 1) * slideBonus;
   for (let i = 0; i < count; i++) {
-    const a = spinDir * orbitalAngle + (Math.PI * 2 * i) / count;
+    const tBoost = (id === 'tempest_guard' && (state.assStillTimer >= 0.65 || state.tgTimer > 0)) ? 1.75 : 1;
+    const a = spinDir * tBoost * orbitalAngle + (Math.PI * 2 * i) / count;
     const px = player.x + Math.cos(a) * orbitR, py = player.y + Math.sin(a) * orbitR;
     for (let s = enemyShots.length - 1; s >= 0; s--) {
       const es = enemyShots[s];
-      if (Math.hypot(es.x - px, es.y - py) < rad + es.r + 8) { addBurst(es.x, es.y, sparkCol, 5, 95); enemyShots.splice(s, 1); }
+      if (Math.hypot(es.x - px, es.y - py) < rad + es.r + 8) {
+        addBurst(es.x, es.y, sparkCol, 5, 95); enemyShots.splice(s, 1);
+        if (id === 'tempest_guard' && state.tgTimer <= 0) player.np = Math.min(100, player.np + 2.5);
+      }
     }
     for (let j = 0; j < enemies.length; j++) {
       const e = enemies[j];
@@ -597,6 +622,19 @@ function checkBreakableHit(x, y, r) {
 
 function hurtPlayer(rawDmg) {
   if (player.iFrames > 0) return;
+  if (player.charId === 'assassin' && (state.assStillTimer >= 0.65 || state.tgTimer > 0) && state.assParryCd <= 0) {
+    const stP = computeStats();
+    state.assParryCd = 2.6; player.iFrames = 0.78; state.shake = Math.max(state.shake, 9);
+    if (state.tgTimer <= 0) player.np = Math.min(100, player.np + 8);
+    sfx.slash(); addFloat(player.x, player.y - 26, 'PARRY!', '#a5b4fc', 18);
+    spawnTGSlashBurst(player.x, player.y, 138 * stP.area, 52, true);
+    for (const e of enemies) {
+      if (e.dead) continue;
+      const dx = e.x - player.x, dy = e.y - player.y, d = Math.hypot(dx, dy) || 1;
+      if (d < 155) { e.vx += (dx / d) * 190 * (1 - e.kbResist); e.vy += (dy / d) * 190 * (1 - e.kbResist); }
+    }
+    return;
+  }
   const st = computeStats(), dmg = Math.max(1, rawDmg - st.armor);
   player.hp -= dmg; player.iFrames = 0.36; player.hurtAnimTimer = 0.24;
   if (player.charId === 'dexter' && state.dexCleanTimer >= 3) { state.dexCleanTimer = 0; showToast('CODE SLIP! No Trace Lost', 1.4); } else if (player.charId === 'dexter') state.dexCleanTimer = 0;
@@ -670,8 +708,22 @@ function update(dt) {
 
   const mv = getMoveVector();
   player.moving = (mv.x !== 0 || mv.y !== 0);
-  if (player.moving) { player.x += mv.x * st.moveSpeed * dt; player.y += mv.y * st.moveSpeed * dt; player.facingX = mv.x; player.facingY = mv.y; player.anim += dt * 11; }
-  else player.anim += dt * 2.5;
+  if (state.assParryCd > 0) state.assParryCd -= dt;
+  if (player.moving) {
+    player.x += mv.x * st.moveSpeed * dt; player.y += mv.y * st.moveSpeed * dt; player.facingX = mv.x; player.facingY = mv.y; player.anim += dt * 11;
+    if (player.charId === 'assassin' && state.tgTimer <= 0) {
+      if (state.assWasStill) {
+        state.assWasStill = false; state.assStillTimer = 0; sfx.slash();
+        slashes.push({ x: player.x, y: player.y, ang: Math.atan2(mv.y, mv.x), r: 118 * st.area, life: 0.22, maxLife: 0.22, arcHalf: 1.25, lineW: 15, coreW: 4, color: '#38bdf8', coreColor: '#ffffff', dmg: 38, hitSet: new Set(), exec: 'crit' });
+      } else state.assStillTimer = Math.max(0, state.assStillTimer - dt * 3.0);
+    }
+  } else {
+    player.anim += dt * 2.5;
+    if (player.charId === 'assassin') {
+      state.assStillTimer = Math.min(1.0, state.assStillTimer + dt * 1.6);
+      if (state.assStillTimer >= 0.65) state.assWasStill = true;
+    }
+  }
   state.camX += (player.x - state.camX) * Math.min(1, dt * 10);
   state.camY += (player.y - state.camY) * Math.min(1, dt * 10);
 
@@ -712,7 +764,7 @@ function update(dt) {
         if (e.dead) continue;
         const last = p.hitCdMap.get(e) || 0;
         if (last > 0) { p.hitCdMap.set(e, last - dt); continue; }
-        if (Math.hypot(e.x - p.x, e.y - p.y) < p.r + e.r) { p.hitCdMap.set(e, 0.28); const d = Math.hypot(p.vx, p.vy) || 1; damageEnemy(e, p.dmg, p.vx / d, p.vy / d, 80, !!p.exec); }
+        if (Math.hypot(e.x - p.x, e.y - p.y) < p.r + e.r) { p.hitCdMap.set(e, 0.28); const d = Math.hypot(p.vx, p.vy) || 1; damageEnemy(e, p.dmg, p.vx / d, p.vy / d, 80, p.exec || false); }
       }
     } else if (p.kind === 'hrunting' || p.kind === 'hrunting_evo') {
       if (!p.target || p.target.dead || p.hitSet.has(p.target)) p.target = nearestEnemy(p.x, p.y, 440, p.hitSet);
@@ -783,7 +835,7 @@ function update(dt) {
       const dx = e.x - s.x, dy = e.y - s.y, dist = Math.hypot(dx, dy);
       if (dist < s.r + e.r) {
         const diff = Math.abs(Math.atan2(Math.sin(Math.atan2(dy, dx) - s.ang), Math.cos(Math.atan2(dy, dx) - s.ang)));
-        if (diff < (s.arcHalf || (s.overedge ? 1.45 : 1.15))) { s.hitSet.add(e); damageEnemy(e, s.dmg, dx / (dist || 1), dy / (dist || 1), 160, !!s.exec); }
+        if (diff < (s.arcHalf || (s.overedge ? 1.45 : 1.15))) { s.hitSet.add(e); damageEnemy(e, s.dmg, dx / (dist || 1), dy / (dist || 1), 160, s.exec || false); }
       }
     }
     if (s.life <= 0) slashes.splice(i, 1);
@@ -954,6 +1006,20 @@ function render(now) {
       ctx.fillText('VET', e.x, e.y - br - 3);
     }
   }
+  if (player.charId === 'assassin' && state.assStillTimer > 0.1) {
+    const full = state.assStillTimer >= 0.65 || state.tgTimer > 0;
+    const prog = Math.min(1, state.assStillTimer / 0.65);
+    const rr = 34 + (full ? Math.sin(now * 0.01) * 4 : (1 - prog) * 18);
+    ctx.save(); ctx.translate(player.x, player.y + 8);
+    ctx.strokeStyle = full ? 'rgba(129,140,248,0.88)' : 'rgba(167,139,250,0.45)';
+    ctx.lineWidth = full ? 2.5 : 1.5;
+    ctx.beginPath(); ctx.ellipse(0, 0, rr, rr * 0.44, 0, 0, Math.PI * 2); ctx.stroke();
+    if (full && state.assParryCd <= 0) {
+      ctx.strokeStyle = 'rgba(224,231,255,0.85)'; ctx.lineWidth = 1.6;
+      ctx.beginPath(); ctx.ellipse(0, 0, rr + 7, (rr + 7) * 0.44, 0, 0, Math.PI * 2); ctx.stroke();
+    }
+    ctx.restore();
+  }
   drawCharSprite(player);
 
   const stNow = computeStats();
@@ -972,7 +1038,8 @@ function render(now) {
     const evo = !!player.evolved.tempest_guard, blades = evo ? 6 : Math.min(5, 2 + Math.floor(player.weapons.tempest_guard / 2) + stNow.amount);
     const orbitR = (evo ? 84 : 66) * stNow.area, bRad = (evo ? 24 : 18) * stNow.area;
     for (let i = 0; i < blades; i++) {
-      const a = -orbitalAngle * 1.25 + (Math.PI * 2 * i) / blades;
+      const tBoost = (state.assStillTimer >= 0.65 || state.tgTimer > 0) ? 1.75 : 1;
+      const a = -orbitalAngle * 1.25 * tBoost + (Math.PI * 2 * i) / blades;
       ctx.save(); ctx.translate(player.x + Math.cos(a) * orbitR, player.y + Math.sin(a) * orbitR); ctx.rotate(a + Math.PI / 2);
       ctx.strokeStyle = evo ? '#38bdf8' : '#c4b5fd'; ctx.lineWidth = evo ? 7 : 5; ctx.beginPath(); ctx.arc(0, 0, bRad, -1.0, 1.0); ctx.stroke();
       ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); ctx.restore();
