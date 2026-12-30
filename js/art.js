@@ -121,8 +121,69 @@ function drawAssassinPortrait(canvas) {
   c.textAlign = 'center'; c.fillText('S', w * 0.5, h * 0.86);
 }
 
+function drawDexterPortrait(canvas) {
+  const c = canvas.getContext('2d');
+  const w = canvas.width, h = canvas.height;
+  c.clearRect(0, 0, w, h);
+  const bg = c.createRadialGradient(w * 0.5, h * 0.34, w * 0.08, w * 0.5, h * 0.5, w * 0.78);
+  bg.addColorStop(0, '#0f3d44'); bg.addColorStop(0.55, '#1e1116'); bg.addColorStop(1, '#09070a');
+  c.fillStyle = bg; c.fillRect(0, 0, w, h);
+  // Subtle glass blood slide behind portrait
+  c.save(); c.translate(w * 0.72, h * 0.38); c.rotate(0.28);
+  c.fillStyle = 'rgba(226,232,240,0.18)'; c.strokeStyle = 'rgba(248,250,252,0.45)'; c.lineWidth = Math.max(1, w * 0.01);
+  c.fillRect(-w * 0.10, -h * 0.24, w * 0.20, h * 0.48); c.strokeRect(-w * 0.10, -h * 0.24, w * 0.20, h * 0.48);
+  c.fillStyle = '#dc2626'; c.beginPath(); c.arc(0, 0, w * 0.045, 0, Math.PI * 2); c.fill();
+  c.restore();
+  // Olive Henley shirt & kill apron strap
+  c.fillStyle = '#4f583b';
+  c.beginPath(); c.moveTo(w * 0.14, h); c.quadraticCurveTo(w * 0.22, h * 0.62, w * 0.5, h * 0.58);
+  c.quadraticCurveTo(w * 0.78, h * 0.62, w * 0.86, h); c.closePath(); c.fill();
+  c.fillStyle = '#292e1f'; c.fillRect(w * 0.47, h * 0.58, w * 0.06, h * 0.20);
+  c.fillStyle = '#18181b'; c.fillRect(w * 0.28, h * 0.60, w * 0.06, h * 0.40); c.fillRect(w * 0.66, h * 0.60, w * 0.06, h * 0.40);
+  // Head & short swept auburn-brown hair
+  c.fillStyle = '#f0c4a3'; c.beginPath(); c.arc(w * 0.5, h * 0.42, w * 0.155, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#6b3e26';
+  c.beginPath(); c.moveTo(w * 0.34, h * 0.38); c.lineTo(w * 0.33, h * 0.23); c.lineTo(w * 0.48, h * 0.17);
+  c.lineTo(w * 0.66, h * 0.21); c.lineTo(w * 0.67, h * 0.38); c.quadraticCurveTo(w * 0.52, h * 0.27, w * 0.34, h * 0.38); c.closePath(); c.fill();
+  c.fillStyle = '#ef4444'; c.font = `800 ${Math.round(w * 0.14)}px Georgia, serif`;
+  c.textAlign = 'center'; c.fillText('D', w * 0.5, h * 0.88);
+}
+
+function drawDexterSprite(p) {
+  const bob = p.moving ? Math.sin(p.anim) * 2.2 : Math.sin(p.anim) * 0.8;
+  const flip = p.facingX < -0.1 ? -1 : 1;
+  ctx.save(); ctx.translate(p.x, p.y);
+  if (p.iFrames > 0 && Math.floor(p.iFrames * 16) % 2 === 0) ctx.globalAlpha = 0.55;
+  ctx.fillStyle = 'rgba(0,0,0,0.46)'; ctx.beginPath(); ctx.ellipse(0, 14, 15, 6, 0, 0, Math.PI * 2); ctx.fill();
+  if (state.dpTimer > 0) {
+    const pulse = 1 + Math.sin(state.time * 12) * 0.08;
+    ctx.strokeStyle = 'rgba(239,68,68,0.92)'; ctx.lineWidth = 2.2;
+    ctx.beginPath(); ctx.ellipse(0, 14, 25 * pulse, 10 * pulse, 0, 0, Math.PI * 2); ctx.stroke();
+  }
+  ctx.scale(flip, 1);
+  // Dark trousers
+  ctx.fillStyle = '#1f2026'; ctx.fillRect(-6, 5 + bob, 5, 9); ctx.fillRect(1, 5 + bob, 5, 9);
+  // Olive Henley torso & black rubber gloved hands
+  ctx.fillStyle = '#5a6345'; ctx.fillRect(-7, -8 + bob, 14, 14);
+  ctx.fillStyle = '#18181b'; ctx.fillRect(5, 0 + bob, 4, 4); ctx.fillRect(-9, 1 + bob, 4, 4);
+  // Curved surgical kill knife gleaming forward
+  ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(8, 1 + bob); ctx.lineTo(18, -5 + bob); ctx.stroke();
+  ctx.fillStyle = '#111827'; ctx.fillRect(6, 0 + bob, 4, 2.5);
+  // Head & short swept auburn-brown hair
+  ctx.fillStyle = '#f0c4a3'; ctx.beginPath(); ctx.arc(0, -13 + bob, 7.2, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#6b3e26';
+  ctx.beginPath(); ctx.moveTo(-7.5, -13 + bob); cCurveTop(ctx, bob); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#1e293b'; ctx.fillRect(2, -14 + bob, 2.5, 2);
+  ctx.restore();
+}
+
+function cCurveTop(c, bob) {
+  c.lineTo(-8, -19 + bob); c.lineTo(-1, -22 + bob); c.lineTo(7, -19 + bob); c.lineTo(7.5, -13 + bob); c.quadraticCurveTo(1, -17 + bob, -7.5, -13 + bob);
+}
+
 function drawCharPortrait(id, canvas) {
   if (id === 'assassin') drawAssassinPortrait(canvas);
+  else if (id === 'dexter') drawDexterPortrait(canvas);
   else drawArcherPortrait(canvas);
 }
 
@@ -176,6 +237,7 @@ function drawSwordShape(x, y, ang, len, bladeCol, edgeCol) {
 
 function drawCharSprite(p) {
   if (p.charId === 'assassin') drawAssassinSprite(p);
+  else if (p.charId === 'dexter') drawDexterSprite(p);
   else drawArcherSprite(p);
 }
 
