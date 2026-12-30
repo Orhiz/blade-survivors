@@ -10,6 +10,7 @@ const state = {
   ubwTimer: 0, ubwDuration: 10, ubwBlend: 0, ubwFireCd: 0, ubwQuoteTimer: 0,
   tgTimer: 0, tgDuration: 6, tgBlend: 0, tgPulseCd: 0,
   dpTimer: 0, dpDuration: 8, dpBlend: 0, dpPulseCd: 0,
+  dexSlides: 0, dexVetTimer: 0, dexVetTarget: null, dexCleanTimer: 0,
   spawnTimer: 0, waveEventDone: {}, breakableTimer: 0,
   camX: 0, camY: 0, pendingChests: 0, toastTimer: 0, defeatTimer: 0
 };
@@ -56,7 +57,8 @@ function computeStats() {
   const pu = save.powerUps;
   const ch = (player && player.charId && CHARS[player.charId]) ? CHARS[player.charId] : getSelectedChar();
   const lvP = (id) => (player && player.passives[id]) ? player.passives[id] : 0;
-  const might = 1 + (pu.might || 0) * 0.05 + lvP('azoth') * 0.10 + lvP('whetstone') * 0.10 + lvP('code_of_harry') * 0.10;
+  const dexSlideMight = ch.id === 'dexter' ? (state.dexSlides || 0) * 0.015 : 0;
+  const might = 1 + (pu.might || 0) * 0.05 + lvP('azoth') * 0.10 + lvP('whetstone') * 0.10 + lvP('code_of_harry') * 0.10 + dexSlideMight;
   const armor = (pu.armor || 0) + lvP('shroud') + lvP('stillness') + lvP('wooden_slide_box');
   const maxHp = Math.round((100 + lvP('shroud') * 12 + lvP('stillness') * 12 + lvP('wooden_slide_box') * 12) * (1 + (pu.maxHp || 0) * 0.10) * (ch.hpMult || 1));
   const recovery = 0.1 + (pu.recovery || 0) * 0.2 + lvP('pendant') * 0.4;
@@ -69,14 +71,16 @@ function computeStats() {
   const projSpeed = 1 + (pu.speed || 0) * 0.12 + lvP('hawkeye') * 0.15 + lvP('vitrification') * 0.15 + lvP('veterinarian_alias') * 0.15;
   const duration = 1 + (pu.duration || 0) * 0.15 + lvP('pendant') * 0.14 + lvP('kodachi_oil') * 0.10 + lvP('duct_tape') * 0.10;
   const amount = pu.amount || 0;
-  const moveSpeed = 178 * (ch.spdMult || 1) * (1 + (pu.moveSpeed || 0) * 0.07 + lvP('reinforce') * 0.14 + lvP('footwork') * 0.14 + lvP('nitrile_gloves') * 0.14) * (state.ubwTimer > 0 ? 1.18 : (state.tgTimer > 0 ? 1.24 : (state.dpTimer > 0 ? 1.26 : 1)));
+  const dexCleanSpd = (ch.id === 'dexter' && state.dexCleanTimer >= 3) ? 1.15 : 1;
+  const moveSpeed = 178 * (ch.spdMult || 1) * (1 + (pu.moveSpeed || 0) * 0.07 + lvP('reinforce') * 0.14 + lvP('footwork') * 0.14 + lvP('nitrile_gloves') * 0.14) * dexCleanSpd * (state.ubwTimer > 0 ? 1.18 : (state.tgTimer > 0 ? 1.24 : (state.dpTimer > 0 ? 1.26 : 1)));
   const magnet = 98 * (1 + (pu.magnet || 0) * 0.25 + lvP('reinforce') * 0.22 + lvP('footwork') * 0.18 + lvP('nitrile_gloves') * 0.18);
   const luck = 1 + (pu.luck || 0) * 0.10 + lvP('golden') * 0.10 + lvP('discipline') * 0.10 + lvP('neat_monster') * 0.10;
   const growth = 1 + (pu.growth || 0) * 0.06 + lvP('golden') * 0.06 + lvP('discipline') * 0.06 + lvP('neat_monster') * 0.06;
   const curse = 1 + (pu.curse || 0) * 0.10;
   const greed = 1 + (pu.greed || 0) * 0.15 + lvP('golden') * 0.15 + lvP('discipline') * 0.14 + lvP('neat_monster') * 0.14 + (pu.curse || 0) * 0.10;
   const npRate = 1 + (pu.npRate || 0) * 0.15;
-  const crit = ch.baseCrit + lvP('hawkeye') * 0.04 + lvP('vitrification') * 0.05 + lvP('veterinarian_alias') * 0.04 + (pu.luck || 0) * 0.03 + (state.ubwTimer > 0 ? 0.30 : (state.tgTimer > 0 ? 0.35 : (state.dpTimer > 0 ? 0.38 : 0)));
+  const dexSlideCrit = ch.id === 'dexter' ? (state.dexSlides || 0) * 0.01 : 0;
+  const crit = ch.baseCrit + lvP('hawkeye') * 0.04 + lvP('vitrification') * 0.05 + lvP('veterinarian_alias') * 0.04 + (pu.luck || 0) * 0.03 + dexSlideCrit + (state.ubwTimer > 0 ? 0.30 : (state.tgTimer > 0 ? 0.35 : (state.dpTimer > 0 ? 0.38 : 0)));
   return { might, armor, maxHp, recovery, cd, area, projSpeed, duration, amount, moveSpeed, magnet, luck, growth, curse, greed, npRate, crit };
 }
 
@@ -119,6 +123,7 @@ function newRun() {
   state.ubwTimer = 0; state.ubwBlend = 0; state.ubwFireCd = 0; state.ubwQuoteTimer = 0;
   state.tgTimer = 0; state.tgBlend = 0; state.tgPulseCd = 0;
   state.dpTimer = 0; state.dpBlend = 0; state.dpPulseCd = 0;
+  state.dexSlides = 0; state.dexVetTimer = 0.5; state.dexVetTarget = null; state.dexCleanTimer = 0;
   state.spawnTimer = 0; state.waveEventDone = {}; state.breakableTimer = 2;
   state.camX = 0; state.camY = 0; state.pendingChests = 0; state.defeatTimer = 0;
   player = {
@@ -142,14 +147,22 @@ function newRun() {
   showToast('Survive 10:00 — Defeat the Shadow Giant!');
 }
 
-function damageEnemy(e, rawDmg, kx = 0, ky = 0, knock = 65) {
+function damageEnemy(e, rawDmg, kx = 0, ky = 0, knock = 65, isExec = false) {
   if (e.dead) return;
   const st = computeStats();
+  const isDex = player && player.charId === 'dexter';
   const isCrit = Math.random() < st.crit;
-  const dmg = Math.max(1, Math.round(rawDmg * st.might * (isCrit ? 1.85 : 1)));
+  const critMult = (isDex && state.dexCleanTimer >= 3) ? 2.15 : 1.85;
+  const vetMult = (isDex && e === state.dexVetTarget) ? 1.75 : 1;
+  const sedated = e.slowTimer > 0 || e.trapTimer > 0;
+  const doExec = isDex && sedated && (isExec || state.dpTimer > 0);
+  const execMult = doExec ? 2.1 : 1;
+  const dmg = Math.max(1, Math.round(rawDmg * st.might * (isCrit ? critMult : 1) * vetMult * execMult));
   e.hp -= dmg; e.hitFlash = 0.09;
+  if (doExec && !e.boss && e.hp > 0 && e.hp <= e.maxHp * 0.30) { e.hp = 0; addFloat(e.x, e.y - e.r - 12, 'EXECUTE!', '#ef4444', 17); }
   if (e.kbResist < 1 && knock > 0) { const k = knock * (1 - e.kbResist); e.vx += kx * k; e.vy += ky * k; }
-  addFloat(e.x, e.y - e.r, isCrit ? `${dmg}!` : `${dmg}`, isCrit ? '#fde047' : '#ffffff', isCrit ? 16 : 12);
+  const col = doExec ? '#fb7185' : (isCrit ? '#fde047' : '#ffffff');
+  addFloat(e.x, e.y - e.r, doExec ? `${dmg}!!` : (isCrit ? `${dmg}!` : `${dmg}`), col, (doExec || isCrit) ? 16 : 12);
   if (e.hp <= 0) killEnemy(e); else sfx.hit();
 }
 
@@ -173,6 +186,14 @@ function killEnemy(e) {
     sfx.explode(); return;
   }
   dropGem(e.x, e.y, e.xp, false);
+  if (player && player.charId === 'dexter') {
+    if (e === state.dexVetTarget) {
+      state.dexVetTarget = null; state.dexVetTimer = 0.45;
+      gems.push({ x: e.x, y: e.y - 6, type: 'slide_trophy', val: 1, r: 10, mag: false });
+    } else if (state.dpTimer > 0 && Math.random() < 0.20) {
+      gems.push({ x: e.x, y: e.y - 4, type: 'slide_trophy', val: 1, r: 10, mag: false });
+    }
+  }
   if (Math.random() < 0.025 * st.luck) {
     gems.push({ x: e.x + 8, y: e.y + 4, type: 'qp', val: Math.round((4 + state.time * 0.04) * st.greed), r: 10, mag: false });
   }
@@ -337,35 +358,47 @@ function updateSpecials(dt) {
 }
 
 function activateDarkPassenger(st) {
-  state.dpDuration = 8.0 * st.duration; state.dpTimer = state.dpDuration;
-  state.dpPulseCd = 0.35; state.ubwQuoteTimer = 2.4; state.shake = 14; state.hitFlash = 0.28;
-  player.iFrames = Math.max(player.iFrames, 1.35);
+  state.dpDuration = 7.0 * st.duration; state.dpTimer = state.dpDuration;
+  state.dpPulseCd = 0.48; state.ubwQuoteTimer = 2.4; state.shake = 15; state.hitFlash = 0.28;
+  player.iFrames = Math.max(player.iFrames, 1.5);
   const b = document.getElementById('ubwBanner');
-  document.getElementById('ubwTitle').textContent = 'DARK PASSENGER';
-  document.getElementById('ubwQuote').textContent = '"Tonight\'s the night..."';
+  document.getElementById('ubwTitle').textContent = 'THE KILL ROOM';
+  document.getElementById('ubwQuote').textContent = '"Tonight\'s the night. Everyone is on the table."';
   b.classList.remove('hidden');
   enemyShots.length = 0;
-  explosions.push({ x: player.x, y: player.y, r: 0, maxR: 260 * st.area, color: '#dc2626', life: 0.42, maxLife: 0.42, hitSet: new Set(), dmg: 45 });
+  // Sedate entire screen & auto-execute weakened non-bosses!
   for (const e of enemies) {
-    if (Math.hypot(e.x - player.x, e.y - player.y) < 320 * st.area) e.slowTimer = Math.max(e.slowTimer || 0, 2.0);
+    if (e.dead) continue;
+    e.slowTimer = Math.max(e.slowTimer || 0, 3.6);
+    if (!e.boss && e.hp <= e.maxHp * 0.35) { addFloat(e.x, e.y - e.r - 10, 'EXECUTE!', '#ef4444', 16); killEnemy(e); }
   }
 }
 
 function updateDarkPassenger(dt) {
   if (state.dpTimer > 0) {
-    player.np = 0; state.dpTimer -= dt; state.dpBlend = Math.min(1, state.dpBlend + dt * 2.8);
+    player.np = 0; state.dpTimer -= dt; state.dpBlend = Math.min(1, state.dpBlend + dt * 3.0);
     state.ubwQuoteTimer -= dt;
     if (state.ubwQuoteTimer <= 0) document.getElementById('ubwBanner').classList.add('hidden');
     state.dpPulseCd -= dt;
     if (state.dpPulseCd <= 0) {
-      state.dpPulseCd = 0.42; sfx.slash();
-      const st = computeStats(), tgt = nearestEnemy(player.x, player.y, 460);
+      state.dpPulseCd = 0.48; sfx.slash();
+      const st = computeStats();
+      const tgt = (state.dexVetTarget && !state.dexVetTarget.dead) ? state.dexVetTarget : nearestEnemy(player.x, player.y, 460);
       const ang = tgt ? Math.atan2(tgt.y - player.y, tgt.x - player.x) : Math.atan2(player.facingY, player.facingX);
-      [-0.28, 0.28].forEach(off => slashes.push({ x: player.x, y: player.y, ang: ang + off, r: 112 * st.area, life: 0.20, maxLife: 0.20, arcHalf: 0.85, lineW: 13, coreW: 4, color: '#dc2626', coreColor: '#fecaca', dmg: 40, hitSet: new Set() }));
-      const spd = 620 * st.projSpeed;
-      projectiles.push({ kind: 'm99_evo', x: player.x, y: player.y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, ang, dmg: 26, pierce: 2, r: 9, life: 1.0, hitSet: new Set(), evo: true });
+      slashes.push({ x: player.x, y: player.y, ang, r: 108 * st.area, life: 0.18, maxLife: 0.18, arcHalf: 0.58, lineW: 13, coreW: 4, color: '#dc2626', coreColor: '#fecaca', dmg: 42, hitSet: new Set(), exec: true });
     }
-    if (state.dpTimer <= 0) { state.dpTimer = 0; document.getElementById('ubwBanner').classList.add('hidden'); showToast('Dark Passenger Subsided...', 1.5); }
+    if (state.dpTimer <= 0) {
+      state.dpTimer = 0; document.getElementById('ubwBanner').classList.add('hidden');
+      // Disposal: Slice of Life overboard sweep!
+      enemyShots.length = 0; state.shake = 12; sfx.explode();
+      for (const e of enemies) {
+        if (!e.dead && (e.slowTimer > 0 || e.trapTimer > 0)) {
+          const dx = e.x - player.x, dy = e.y - player.y, d = Math.hypot(dx, dy) || 1;
+          damageEnemy(e, 75, dx / d, dy / d, 190, true);
+        }
+      }
+      showToast('Disposal Complete — No Trace Left.', 1.9);
+    }
   } else state.dpBlend = Math.max(0, state.dpBlend - dt * 1.4);
 }
 
@@ -428,19 +461,21 @@ function fireWeapon(id, lv, evo) {
     }
   } else if (id === 'kill_knife') {
     sfx.slash();
-    const target = nearestEnemy(player.x, player.y, 340);
+    const vet = (state.dexVetTarget && !state.dexVetTarget.dead && Math.hypot(state.dexVetTarget.x - player.x, state.dexVetTarget.y - player.y) < 340) ? state.dexVetTarget : null;
+    const sed = !vet ? enemies.find(e => !e.dead && (e.slowTimer > 0 || e.trapTimer > 0) && Math.hypot(e.x - player.x, e.y - player.y) < 300) : null;
+    const target = vet || sed || nearestEnemy(player.x, player.y, 320);
     const base = target ? Math.atan2(target.y - player.y, target.x - player.x) : faceAng;
     const strikes = evo ? 2 : (lv >= 5 ? 2 : 1);
     for (let k = 0; k < strikes; k++) {
-      slashes.push({ x: player.x, y: player.y, ang: base + (strikes === 2 ? (k === 0 ? -0.32 : 0.32) : 0), r: (evo ? 118 : 84) * area, life: 0.18, maxLife: 0.18, arcHalf: evo ? 1.05 : 0.85, lineW: evo ? 16 : 11, coreW: 4, color: evo ? '#ef4444' : '#cbd5e1', coreColor: '#ffffff', dmg: dmgBase * (evo ? 1.2 : 1), hitSet: new Set(), evo });
+      slashes.push({ x: player.x, y: player.y, ang: base + (strikes === 2 ? (k === 0 ? -0.22 : 0.22) : 0), r: (evo ? 124 : 92) * area, life: 0.16, maxLife: 0.16, arcHalf: evo ? 0.68 : 0.52, lineW: evo ? 15 : 10, coreW: 4, color: evo ? '#ef4444' : '#e2e8f0', coreColor: '#ffffff', dmg: dmgBase * (evo ? 1.25 : 1), hitSet: new Set(), evo, exec: true });
     }
-    if (evo) slashes.push({ x: player.x, y: player.y, ang: base + Math.PI, r: 92 * area, life: 0.2, maxLife: 0.2, arcHalf: 0.9, lineW: 13, coreW: 3, color: '#991b1b', coreColor: '#fecaca', dmg: dmgBase * 0.9, hitSet: new Set(), evo });
   } else if (id === 'm99_syringe') {
     const n = Math.min(7, 2 + Math.floor(lv / 2) + st.amount + (evo ? 2 : 0)); sfx.arrow();
-    const target = nearestEnemy(player.x, player.y, 600);
+    const unsed = enemies.find(e => !e.dead && !(e.slowTimer > 0) && Math.hypot(e.x - player.x, e.y - player.y) < 580);
+    const target = unsed || nearestEnemy(player.x, player.y, 600);
     const base = target ? Math.atan2(target.y - player.y, target.x - player.x) : faceAng;
     for (let i = 0; i < n; i++) {
-      const ang = base + (i - (n - 1) / 2) * (evo ? 0.16 : 0.13), spd = (evo ? 660 : 540) * st.projSpeed;
+      const ang = base + (i - (n - 1) / 2) * (evo ? 0.20 : 0.16), spd = (evo ? 660 : 540) * st.projSpeed;
       projectiles.push({ kind: evo ? 'm99_evo' : 'm99_dart', x: player.x, y: player.y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, ang, dmg: dmgBase, pierce: evo ? 4 : 1, r: (evo ? 11 : 8) * area, life: 1.25, hitSet: new Set(), evo });
     }
   } else if (id === 'bone_saw') {
@@ -449,14 +484,14 @@ function fireWeapon(id, lv, evo) {
     const base = target ? Math.atan2(target.y - player.y, target.x - player.x) : faceAng;
     for (let i = 0; i < n; i++) {
       const ang = base + (i - (n - 1) / 2) * 0.28, spd = (evo ? 460 : 390) * st.projSpeed;
-      projectiles.push({ kind: evo ? 'dismember_saw' : 'bone_saw', x: player.x, y: player.y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, spin: 0, dmg: dmgBase, r: (evo ? 24 : 16) * area, life: 1.55 * st.duration, maxLife: 1.55 * st.duration, hitCdMap: new Map(), evo });
+      projectiles.push({ kind: evo ? 'dismember_saw' : 'bone_saw', x: player.x, y: player.y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, spin: 0, dmg: dmgBase, r: (evo ? 24 : 16) * area, life: 1.55 * st.duration, maxLife: 1.55 * st.duration, hitCdMap: new Map(), evo, exec: true });
     }
   } else if (id === 'plastic_drop') {
-    const n = Math.min(8, 2 + Math.floor(lv * 0.7) + st.amount + (evo ? 3 : 0));
+    const n = Math.min(6, 2 + Math.floor(lv / 2) + st.amount + (evo ? 2 : 0));
     for (let i = 0; i < n; i++) {
-      let tx = player.x + (Math.random() - 0.5) * 340, ty = player.y + (Math.random() - 0.5) * 260;
-      if (enemies.length && Math.random() < 0.85) { const e = enemies[Math.floor(Math.random() * enemies.length)]; tx = e.x + (Math.random() - 0.5) * 28; ty = e.y + (Math.random() - 0.5) * 28; }
-      fallingSwords.push({ kind: 'plastic_wrap', tx, ty, delay: 0.20 + i * 0.06, r: (evo ? 74 : 52) * area, dmg: dmgBase, struck: false, linger: evo ? 0.95 : 0.45, evo });
+      let tx = player.x + (Math.random() - 0.5) * 320, ty = player.y + (Math.random() - 0.5) * 240;
+      if (enemies.length && Math.random() < 0.85) { const e = enemies[Math.floor(Math.random() * enemies.length)]; tx = e.x; ty = e.y; }
+      fallingSwords.push({ kind: 'plastic_wrap', tx, ty, delay: 0.16 + i * 0.08, r: (evo ? 78 : 56) * area, dmg: dmgBase, struck: false, linger: (evo ? 4.2 : 2.6) * st.duration, maxLinger: (evo ? 4.2 : 2.6) * st.duration, tickCd: 0.4, evo });
     }
   } else if (id === 'cleaver_throw') {
     const n = Math.min(5, 1 + Math.floor(lv / 3) + st.amount + (evo ? 2 : 0)); sfx.slash();
@@ -517,7 +552,8 @@ function updateOrbitals(id, spinDir, cdField, sparkCol) {
   const st = computeStats(), lv = player.weapons[id], evo = !!player.evolved[id];
   const count = (id === 'rho_aias' || id === 'blood_slides') ? (evo ? 7 : Math.min(6, 2 + Math.floor(lv / 2) + st.amount)) : (evo ? 6 : Math.min(5, 2 + Math.floor(lv / 2) + st.amount));
   const orbitR = (evo ? 85 : 67) * st.area, rad = (evo ? 22 : 17) * st.area;
-  const dmg = WEAPONS[id].baseDmg * (1 + (lv - 1) * 0.18) * (evo ? 1.8 : 1);
+  const slideBonus = id === 'blood_slides' ? (1 + (state.dexSlides || 0) * 0.04) : 1;
+  const dmg = WEAPONS[id].baseDmg * (1 + (lv - 1) * 0.18) * (evo ? 1.8 : 1) * slideBonus;
   for (let i = 0; i < count; i++) {
     const a = spinDir * orbitalAngle + (Math.PI * 2 * i) / count;
     const px = player.x + Math.cos(a) * orbitR, py = player.y + Math.sin(a) * orbitR;
@@ -563,6 +599,7 @@ function hurtPlayer(rawDmg) {
   if (player.iFrames > 0) return;
   const st = computeStats(), dmg = Math.max(1, rawDmg - st.armor);
   player.hp -= dmg; player.iFrames = 0.36; player.hurtAnimTimer = 0.24;
+  if (player.charId === 'dexter' && state.dexCleanTimer >= 3) { state.dexCleanTimer = 0; showToast('CODE SLIP! No Trace Lost', 1.4); } else if (player.charId === 'dexter') state.dexCleanTimer = 0;
   state.hitFlash = 0.22; state.shake = Math.max(state.shake, 7);
   sfx.playerHit(); addFloat(player.x, player.y - 20, `-${dmg}`, '#f87171', 15);
   if (player.hp <= 0) {
@@ -602,6 +639,12 @@ function collectPickup(g) {
     sfx.ubw(); state.hitFlash = 0.4; enemyShots.length = 0;
     for (const e of enemies) if (!e.boss) killEnemy(e);
     showToast(player.charId === 'assassin' ? 'Gate Cleared!' : (player.charId === 'dexter' ? 'Clean Sweep! No Trace Left!' : 'Baptismal Purge!'), 1.8);
+  } else if (g.type === 'slide_trophy') {
+    sfx.coin();
+    state.dexSlides = Math.min(30, (state.dexSlides || 0) + 1);
+    player.hp = Math.min(player.maxHp, player.hp + 4);
+    if (state.dpTimer <= 0) player.np = Math.min(100, player.np + 4);
+    addFloat(player.x, player.y - 20, `SLIDE ${state.dexSlides}/30 (+4 HP)`, '#fca5a5', 14);
   } else if (g.type === 'chest') { state.pendingChests++; openNextChest(); }
 }
 
@@ -632,6 +675,24 @@ function update(dt) {
   state.camX += (player.x - state.camX) * Math.min(1, dt * 10);
   state.camY += (player.y - state.camY) * Math.min(1, dt * 10);
 
+  if (player.charId === 'dexter') {
+    state.dexCleanTimer += dt;
+    if (!state.dexVetTarget || state.dexVetTarget.dead) {
+      state.dexVetTarget = null; state.dexVetTimer -= dt;
+      if (state.dexVetTimer <= 0) {
+        state.dexVetTimer = 0.8;
+        let best = null, bestScore = -1;
+        for (const e of enemies) {
+          if (e.dead) continue;
+          const d = Math.hypot(e.x - player.x, e.y - player.y);
+          if (d > 560) continue;
+          const sc = (e.boss ? 10000 : (e.elite ? 5000 : e.maxHp)) - d * 0.25;
+          if (sc > bestScore) { bestScore = sc; best = e; }
+        }
+        state.dexVetTarget = best;
+      }
+    }
+  }
   updateSpecials(dt);
   updateWaveDirector(dt);
   updateWeapons(dt);
@@ -651,7 +712,7 @@ function update(dt) {
         if (e.dead) continue;
         const last = p.hitCdMap.get(e) || 0;
         if (last > 0) { p.hitCdMap.set(e, last - dt); continue; }
-        if (Math.hypot(e.x - p.x, e.y - p.y) < p.r + e.r) { p.hitCdMap.set(e, 0.28); const d = Math.hypot(p.vx, p.vy) || 1; damageEnemy(e, p.dmg, p.vx / d, p.vy / d, 80); }
+        if (Math.hypot(e.x - p.x, e.y - p.y) < p.r + e.r) { p.hitCdMap.set(e, 0.28); const d = Math.hypot(p.vx, p.vy) || 1; damageEnemy(e, p.dmg, p.vx / d, p.vy / d, 80, !!p.exec); }
       }
     } else if (p.kind === 'hrunting' || p.kind === 'hrunting_evo') {
       if (!p.target || p.target.dead || p.hitSet.has(p.target)) p.target = nearestEnemy(p.x, p.y, 440, p.hitSet);
@@ -694,7 +755,23 @@ function update(dt) {
         f.struck = true; sfx.slash(); addBurst(f.tx, f.ty, f.evo ? '#f5c451' : '#7dd3fc', 7, 110); checkBreakableHit(f.tx, f.ty, f.r);
         for (const e of enemies) if (!e.dead && Math.hypot(e.x - f.tx, e.y - f.ty) < f.r + e.r) { damageEnemy(e, f.dmg, 0, 0, 40); if (f.kind === 'plastic_wrap') e.slowTimer = Math.max(e.slowTimer || 0, f.evo ? 2.2 : 1.3); }
       }
-    } else { f.linger -= dt; if (f.linger <= 0) fallingSwords.splice(i, 1); }
+    } else {
+      f.linger -= dt;
+      if (f.kind === 'plastic_wrap') {
+        f.tickCd = (f.tickCd || 0.42) - dt;
+        for (const e of enemies) {
+          if (!e.dead && Math.hypot(e.x - f.tx, e.y - f.ty) < f.r * 0.95 + e.r) {
+            e.trapTimer = Math.max(e.trapTimer || 0, 0.25);
+            e.slowTimer = Math.max(e.slowTimer || 0, 0.6);
+          }
+        }
+        if (f.tickCd <= 0) {
+          f.tickCd = f.evo ? 0.34 : 0.46;
+          for (const e of enemies) if (!e.dead && Math.hypot(e.x - f.tx, e.y - f.ty) < f.r * 0.95 + e.r) damageEnemy(e, f.dmg * 0.55, 0, 0, 0, f.evo);
+        }
+      }
+      if (f.linger <= 0) fallingSwords.splice(i, 1);
+    }
   }
 
   for (let i = slashes.length - 1; i >= 0; i--) {
@@ -706,7 +783,7 @@ function update(dt) {
       const dx = e.x - s.x, dy = e.y - s.y, dist = Math.hypot(dx, dy);
       if (dist < s.r + e.r) {
         const diff = Math.abs(Math.atan2(Math.sin(Math.atan2(dy, dx) - s.ang), Math.cos(Math.atan2(dy, dx) - s.ang)));
-        if (diff < (s.arcHalf || (s.overedge ? 1.45 : 1.15))) { s.hitSet.add(e); damageEnemy(e, s.dmg, dx / (dist || 1), dy / (dist || 1), 160); }
+        if (diff < (s.arcHalf || (s.overedge ? 1.45 : 1.15))) { s.hitSet.add(e); damageEnemy(e, s.dmg, dx / (dist || 1), dy / (dist || 1), 160, !!s.exec); }
       }
     }
     if (s.life <= 0) slashes.splice(i, 1);
@@ -732,11 +809,12 @@ function update(dt) {
     if (e.tempestCd > 0) e.tempestCd -= dt;
     if (e.slideCd > 0) e.slideCd -= dt;
     if (e.slowTimer > 0) e.slowTimer -= dt;
+    if (e.trapTimer > 0) e.trapTimer -= dt;
     e.anim += dt * 7;
     const dx = player.x - e.x, dy = player.y - e.y, dist = Math.hypot(dx, dy) || 1;
     if (!e.boss && dist > 980) { const a = Math.random() * Math.PI * 2; e.x = player.x + Math.cos(a) * 560; e.y = player.y + Math.sin(a) * 480; continue; }
     e.vx *= Math.pow(0.06, dt); e.vy *= Math.pow(0.06, dt);
-    const slowMult = e.slowTimer > 0 ? 0.42 : 1;
+    const slowMult = e.trapTimer > 0 ? 0.30 : (e.slowTimer > 0 ? 0.40 : 1);
     e.x += ((dx / dist) * e.spd * slowMult + e.vx) * dt; e.y += ((dy / dist) * e.spd * slowMult + e.vy) * dt;
     if (e.shooter && dist < 560) {
       e.shootCd -= dt;
@@ -808,7 +886,7 @@ function render(now) {
   for (const f of fallingSwords) {
     if (f.kind === 'plastic_wrap') {
       if (!f.struck) { ctx.strokeStyle = f.evo ? 'rgba(239,68,68,0.8)' : 'rgba(226,232,240,0.65)'; ctx.lineWidth = 2; ctx.strokeRect(f.tx - f.r * 0.8, f.ty - f.r * 0.8, f.r * 1.6, f.r * 1.6); }
-      else { const al = Math.max(0, f.linger / (f.evo ? 0.95 : 0.45)); ctx.save(); ctx.globalAlpha = al * 0.42; ctx.fillStyle = f.evo ? '#7f1d1d' : '#cbd5e1'; ctx.fillRect(f.tx - f.r * 0.85, f.ty - f.r * 0.85, f.r * 1.7, f.r * 1.7); ctx.globalAlpha = al; ctx.strokeStyle = f.evo ? '#ef4444' : '#f8fafc'; ctx.lineWidth = 2.5; ctx.strokeRect(f.tx - f.r * 0.85, f.ty - f.r * 0.85, f.r * 1.7, f.r * 1.7); ctx.restore(); }
+      else { const al = Math.min(1, Math.max(0, f.linger / 0.55)); ctx.save(); ctx.globalAlpha = al * 0.28; ctx.fillStyle = f.evo ? '#7f1d1d' : '#cbd5e1'; ctx.fillRect(f.tx - f.r * 0.85, f.ty - f.r * 0.85, f.r * 1.7, f.r * 1.7); ctx.globalAlpha = al * 0.85; ctx.strokeStyle = f.evo ? '#ef4444' : '#e2e8f0'; ctx.lineWidth = 2; ctx.strokeRect(f.tx - f.r * 0.85, f.ty - f.r * 0.85, f.r * 1.7, f.r * 1.7); ctx.restore(); }
       continue;
     }
     if (f.kind === 'shadow_cut') {
@@ -842,7 +920,13 @@ function render(now) {
     else if (g.type === 'spark') { ctx.fillStyle = '#fb923c'; ctx.beginPath(); ctx.arc(g.x, g.y, 9, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(g.x, g.y, 4, 0, Math.PI * 2); ctx.fill(); }
     else if (g.type === 'magnet') { ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.arc(g.x, g.y, 8, 0, Math.PI * 2); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); }
     else if (g.type === 'purge') { ctx.fillStyle = '#fef08a'; ctx.fillRect(g.x - 3, g.y - 10, 6, 20); ctx.fillRect(g.x - 8, g.y - 4, 16, 5); }
-    else if (g.type === 'chest') {
+    else if (g.type === 'slide_trophy') {
+      const pu = 1 + Math.sin(now * 0.012) * 0.14; ctx.save(); ctx.translate(g.x, g.y); ctx.scale(pu, pu);
+      ctx.fillStyle = 'rgba(239,68,68,0.28)'; ctx.beginPath(); ctx.arc(0, 0, 14, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(226,232,240,0.85)'; ctx.fillRect(-8, -4.5, 16, 9);
+      ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 1.4; ctx.strokeRect(-8, -4.5, 16, 9);
+      ctx.fillStyle = '#dc2626'; ctx.beginPath(); ctx.arc(0, 0, 3.2, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    } else if (g.type === 'chest') {
       const pu = 1 + Math.sin(now * 0.01) * 0.14; ctx.save(); ctx.translate(g.x, g.y); ctx.scale(pu, pu);
       ctx.fillStyle = '#92400e'; ctx.fillRect(-11, -8, 22, 16); ctx.strokeStyle = '#f5c451'; ctx.lineWidth = 2.5; ctx.strokeRect(-11, -8, 22, 16);
       ctx.fillStyle = '#fde047'; ctx.fillRect(-3, -2, 6, 5); ctx.restore();
@@ -855,7 +939,21 @@ function render(now) {
     ctx.globalAlpha = a; ctx.strokeStyle = '#fff'; ctx.lineWidth = 4 * a; ctx.stroke(); ctx.globalAlpha = 1;
   }
 
-  for (const e of enemies) if (e.x >= minX - 40 && e.x <= maxX + 40 && e.y >= minY - 40 && e.y <= maxY + 40) drawEnemy(e);
+  for (const e of enemies) {
+    if (e.x < minX - 40 || e.x > maxX + 40 || e.y < minY - 40 || e.y > maxY + 40) continue;
+    drawEnemy(e);
+    if (e.slowTimer > 0) {
+      ctx.fillStyle = '#22d3ee'; ctx.fillRect(e.x - 10, e.y - e.r - 9, 20, 3);
+    }
+    if (player.charId === 'dexter' && e === state.dexVetTarget) {
+      const pulse = 1 + Math.sin(now * 0.015) * 0.10;
+      const br = (e.r + 7) * pulse;
+      ctx.strokeStyle = '#ef4444'; ctx.lineWidth = 2.4;
+      ctx.beginPath(); ctx.arc(e.x, e.y, br, 0, Math.PI * 2); ctx.stroke();
+      ctx.font = '800 9px monospace'; ctx.textAlign = 'center'; ctx.fillStyle = '#fecaca';
+      ctx.fillText('VET', e.x, e.y - br - 3);
+    }
+  }
   drawCharSprite(player);
 
   const stNow = computeStats();
@@ -959,6 +1057,8 @@ function render(now) {
     const g = ctx.createRadialGradient(viewW / 2, viewH / 2, viewW * 0.2, viewW / 2, viewH / 2, viewW * 0.72);
     g.addColorStop(0, 'rgba(15,61,68,0)'); g.addColorStop(1, `rgba(127,29,29,${0.48 * state.dpBlend})`);
     ctx.fillStyle = g; ctx.fillRect(0, 0, viewW, viewH);
+    ctx.save(); ctx.globalAlpha = state.dpBlend * 0.55; ctx.strokeStyle = '#e2e8f0'; ctx.lineWidth = 6;
+    ctx.strokeRect(4, 4, viewW - 8, viewH - 8); ctx.restore();
   }
   if (state.hitFlash > 0) { ctx.fillStyle = `rgba(220,38,38,${state.hitFlash * 0.65})`; ctx.fillRect(0, 0, viewW, viewH); }
   if (input.joyActive && state.mode === 'playing') {
