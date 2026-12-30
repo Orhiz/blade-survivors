@@ -103,6 +103,16 @@ function updateHUD() {
   document.getElementById('hpFill').style.width = `${Math.max(0, (player.hp / player.maxHp) * 100)}%`;
   document.getElementById('hpText').textContent = `${Math.ceil(player.hp)} / ${player.maxHp}`;
   document.getElementById('reviveText').textContent = player.revivalsLeft > 0 ? ` · 🕊️${player.revivalsLeft}` : '';
+  const dxChip = document.getElementById('dexHudChip');
+  if (dxChip) {
+    if (player.charId === 'dexter') {
+      dxChip.classList.remove('hidden');
+      const clean = state.dexCleanTimer >= 3;
+      dxChip.style.borderColor = clean ? '#34d399' : '#ef4444';
+      dxChip.style.color = clean ? '#a7f3d0' : '#fecaca';
+      dxChip.textContent = `🩸 ${state.dexSlides || 0}/30 · ${clean ? 'NO TRACE ✓' : 'BUILDING...'}`;
+    } else dxChip.classList.add('hidden');
+  }
   document.getElementById('hudTimer').textContent = fmtTime(state.time);
   document.getElementById('hudStage').textContent = state.ubwTimer > 0 ? 'Reality Marble' : (state.tgTimer > 0 ? 'Vitrification' : (state.dpTimer > 0 ? 'Kill Room' : (state.endless ? 'Endless Night' : 'Night Shift')));
   const boss = enemies.find(e => e.boss && !e.dead), bossEl = document.getElementById('bossBar');
