@@ -17,7 +17,15 @@ const WEAPONS = {
   tempest_guard:  { id: 'tempest_guard',  name: 'Steel Windmill',      icon: '🌀', pair: 'stillness',     evoId: 'iron_tempest',    evoName: 'Iron Tempest',       desc: 'Spinning curved blade vortex that parries enemy shots.',        maxLv: 8, baseDmg: 16, baseCd: 4.0,  baseCount: 2, baseArea: 1.0 },
   moon_split:     { id: 'moon_split',     name: 'Moonlit Cross',       icon: '✖️', pair: 'whetstone',     evoId: 'twin_eclipse',    evoName: 'Twin Eclipse',       desc: 'Intersecting X-cleaves cutting wide paths across crowds.',      maxLv: 8, baseDmg: 21, baseCd: 1.48, baseCount: 2, baseArea: 1.05 },
   temple_dash:    { id: 'temple_dash',    name: 'Crescent Step',       icon: '🌑', pair: 'gale_step',     evoId: 'gatekeeper_fall', evoName: "Gatekeeper's Fall",  desc: 'Sudden overhead ambush slashes falling onto nearby enemies.',   maxLv: 8, baseDmg: 29, baseCd: 1.85, baseCount: 2, baseArea: 1.0 },
-  iai_draw:       { id: 'iai_draw',       name: 'Iaijutsu: Quickdraw', icon: '💨', pair: 'kodachi_oil',   evoId: 'vacuum_wave',     evoName: 'Vacuum Severance',   desc: 'Razor-thin wind pressure arc sliced straight from the sheath.', maxLv: 8, baseDmg: 27, baseCd: 1.55, baseCount: 1, baseArea: 1.0 }
+  iai_draw:       { id: 'iai_draw',       name: 'Iaijutsu: Quickdraw', icon: '💨', pair: 'kodachi_oil',   evoId: 'vacuum_wave',     evoName: 'Vacuum Severance',   desc: 'Razor-thin wind pressure arc sliced straight from the sheath.', maxLv: 8, baseDmg: 27, baseCd: 1.55, baseCount: 1, baseArea: 1.0 },
+
+  // Dexter Morgan (Original Series — Miami) — Kill Tools
+  kill_knife:    { id: 'kill_knife',    name: 'Kill Knife',        icon: '🔪', pair: 'code_of_harry',      evoId: 'bay_harbor_blade', evoName: 'Bay Harbor Blade',  desc: 'Precise surgical forward stab & slash aimed at the nearest foe.',   maxLv: 8, baseDmg: 22, baseCd: 0.88, baseCount: 1, baseArea: 1.05 },
+  m99_syringe:   { id: 'm99_syringe',   name: 'M99 Syringe',       icon: '💉', pair: 'veterinarian_alias', evoId: 'lethal_etorphine', evoName: 'Lethal Etorphine',  desc: 'Fast tranquilizer dart that slows enemies on hit (M99).',           maxLv: 8, baseDmg: 15, baseCd: 1.15, baseCount: 2, baseArea: 1.0 },
+  blood_slides:  { id: 'blood_slides',  name: 'Blood Slides',      icon: '🩸', pair: 'wooden_slide_box',   evoId: 'trophy_collection',evoName: 'Trophy Collection', desc: 'Orbiting glass microscope trophy slides; shatters enemy shots.',    maxLv: 8, baseDmg: 15, baseCd: 4.0,  baseCount: 2, baseArea: 1.0 },
+  bone_saw:      { id: 'bone_saw',      name: 'Bone Saw',          icon: '🪚', pair: 'apron_kit',          evoId: 'dismember_saw',    evoName: 'Dismemberment Kit', desc: 'Throws spinning serrated saw arcs that cleave back through crowds.', maxLv: 8, baseDmg: 21, baseCd: 1.42, baseCount: 1, baseArea: 1.05 },
+  plastic_drop:  { id: 'plastic_drop',  name: 'Plastic Wrap',      icon: '📦', pair: 'duct_tape',          evoId: 'the_kill_room',    evoName: 'The Kill Room',     desc: 'Snaps kill-room plastic tarp zones around foes, slowing & slicing.', maxLv: 8, baseDmg: 26, baseCd: 2.05, baseCount: 2, baseArea: 1.0 },
+  cleaver_throw: { id: 'cleaver_throw', name: "Butcher's Cleaver", icon: '🪓', pair: 'nitrile_gloves',     evoId: 'miami_butcher',    evoName: 'Miami Butcher',     desc: 'Heavy high-impact meat cleaver ripping straight through lines.',     maxLv: 8, baseDmg: 32, baseCd: 1.65, baseCount: 1, baseArea: 1.0 }
 };
 
 const PASSIVES = {
@@ -38,7 +46,16 @@ const PASSIVES = {
   stillness:     { id: 'stillness',     name: 'Stance of Stillness', icon: '🥋', maxLv: 5, desc: '+1 Armor & +12 Max HP per level.',      pairW: 'tempest_guard' },
   gale_step:     { id: 'gale_step',     name: 'Breath Control',      icon: '🌬️', maxLv: 5, desc: '-8% Attack Cooldown per level.',        pairW: 'temple_dash' },
   kodachi_oil:   { id: 'kodachi_oil',   name: 'Blade Oil',           icon: '🧴', maxLv: 5, desc: '+12% Area & +10% Duration per level.',  pairW: 'iai_draw' },
-  discipline:    { id: 'discipline',    name: 'Way of the Sword',    icon: '📜', maxLv: 5, desc: '+14% QP, +10% Luck & +6% XP/lv.',       pairW: null }
+  discipline:    { id: 'discipline',    name: 'Way of the Sword',    icon: '📜', maxLv: 5, desc: '+14% QP, +10% Luck & +6% XP/lv.',       pairW: null },
+
+  // Dexter Morgan (Original Series — Miami)
+  code_of_harry:      { id: 'code_of_harry',      name: 'Code of Harry',    icon: '📓', maxLv: 5, desc: '+10% Damage (Might) per level.',         pairW: 'kill_knife' },
+  veterinarian_alias: { id: 'veterinarian_alias', name: 'Vet Alias (M99)',  icon: '🧪', maxLv: 5, desc: '+15% Dart Speed & +4% Crit/lv.',         pairW: 'm99_syringe' },
+  wooden_slide_box:   { id: 'wooden_slide_box',   name: 'Slide Box',        icon: '🧰', maxLv: 5, desc: '+1 Armor & +12 Max HP per level.',       pairW: 'blood_slides' },
+  apron_kit:          { id: 'apron_kit',          name: 'Kill Roll',        icon: '🎒', maxLv: 5, desc: '-8% Attack Cooldown per level.',         pairW: 'bone_saw' },
+  duct_tape:          { id: 'duct_tape',          name: 'Industrial Tape',  icon: '🩹', maxLv: 5, desc: '+12% Area & +10% Duration per level.',   pairW: 'plastic_drop' },
+  nitrile_gloves:     { id: 'nitrile_gloves',     name: 'Rubber Gloves',    icon: '🧤', maxLv: 5, desc: '+14% Move Speed & +18% Magnet/lv.',      pairW: 'cleaver_throw' },
+  neat_monster:       { id: 'neat_monster',       name: 'Neat Monster',     icon: '🕶️', maxLv: 5, desc: '+14% QP, +10% Luck & +6% XP/lv.',        pairW: null }
 };
 
 const CHARS = {
@@ -67,6 +84,19 @@ const CHARS = {
     winQuote: '"The swallows fall, the gate remains uncrossed. A fine night of steel."',
     loseQuote: '"Even a nameless blade must be honed again... Spend QP to sharpen your edge."',
     bio: 'Master of the nodachi Monohoshizao. Agile melee duelist with +18% Crit Chance and lower HP. Exclusive pool: 6 Sword Techniques & 7 Martial passives.'
+  },
+  dexter: {
+    id: 'dexter', name: 'Dexter Morgan', title: 'Dexter Morgan (Miami)', clsLabel: 'Blood Spatter Analyst',
+    tag: 'Miami Metro · Bay Harbor Butcher', cost: 2000, startWeapon: 'kill_knife',
+    hpMult: 1.05, spdMult: 1.04, baseCrit: 0.16,
+    npLabel: 'DP', npName: 'Dark Passenger',
+    archLabel: 'Stealth / Forensics',
+    weapons: ['kill_knife', 'm99_syringe', 'blood_slides', 'bone_saw', 'plastic_drop', 'cleaver_throw'],
+    passives: ['code_of_harry', 'veterinarian_alias', 'wooden_slide_box', 'apron_kit', 'duct_tape', 'nitrile_gloves', 'neat_monster'],
+    levelTitle: "Tonight's the Night", levelSub: 'Choose 1 Tool',
+    winQuote: '"Tonight\'s the night. And it\'s going to happen again and again."',
+    loseQuote: '"Even the neatest monster makes a mistake. Review the Code and try again."',
+    bio: 'Original Miami Metro forensics expert (S1-S8). Balanced stalker with +16% Crit Chance, M99 slows, and trophy slide defense. Exclusive pool: 6 Kill Tools & 7 Forensics passives.'
   }
 };
 
