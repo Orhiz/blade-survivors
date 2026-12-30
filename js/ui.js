@@ -1,19 +1,29 @@
+function onId(id, ev, fn, opts) {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener(ev, fn, opts);
+}
+
 function fmtTime(sec) {
   const s = Math.max(0, Math.floor(sec));
   return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 }
 
 function hideAllScreens() {
-  ['titleScreen','shopScreen','servantScreen','levelUpScreen','chestScreen','pauseScreen','endScreen','hud'].forEach(id => document.getElementById(id).classList.add('hidden'));
+  ['titleScreen','shopScreen','servantScreen','levelUpScreen','chestScreen','pauseScreen','endScreen','hud'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.classList.add('hidden');
+  });
 }
 
 function updateMenuServantCard() {
   const ch = getSelectedChar();
   drawCharPortrait(ch.id, document.getElementById('menuPortrait'));
   const info = document.querySelector('.menu-portrait-info');
-  info.querySelector('.cls').textContent = ch.clsLabel;
-  info.querySelector('.name').textContent = ch.name;
-  info.querySelector('.np').textContent = 'NP: ' + ch.npName;
+  if (info) {
+    info.querySelector('.cls').textContent = ch.clsLabel;
+    info.querySelector('.name').textContent = ch.name;
+    info.querySelector('.np').textContent = 'NP: ' + ch.npName;
+  }
 }
 
 function refreshMenuUI() {
@@ -47,10 +57,10 @@ function renderServantRoster() {
     card.addEventListener('click', () => {
       sfx.unlock();
       const msgEl = document.getElementById('servantMsg');
-      if (unlocked) { save.selectedChar = ch.id; persistSave(); sfx.coin(); msgEl.textContent = ''; }
+      if (unlocked) { save.selectedChar = ch.id; persistSave(); sfx.coin(); if (msgEl) msgEl.textContent = ''; }
       else {
-        if (save.qp < ch.cost) { sfx.hit(); msgEl.textContent = `Need ${ch.cost - save.qp} more QP to summon ${ch.name}.`; return; }
-        save.qp -= ch.cost; save.unlockedChars.push(ch.id); save.selectedChar = ch.id; persistSave(); sfx.chest(); msgEl.textContent = '';
+        if (save.qp < ch.cost) { sfx.hit(); if (msgEl) msgEl.textContent = `Need ${ch.cost - save.qp} more QP to unlock ${ch.name}.`; return; }
+        save.qp -= ch.cost; save.unlockedChars.push(ch.id); save.selectedChar = ch.id; persistSave(); sfx.chest(); if (msgEl) msgEl.textContent = '';
       }
       renderServantRoster(); refreshMenuUI();
     });
@@ -94,14 +104,15 @@ function updateHUD() {
   document.getElementById('hpText').textContent = `${Math.ceil(player.hp)} / ${player.maxHp}`;
   document.getElementById('reviveText').textContent = player.revivalsLeft > 0 ? ` · 🕊️${player.revivalsLeft}` : '';
   document.getElementById('hudTimer').textContent = fmtTime(state.time);
-  document.getElementById('hudStage').textContent = state.ubwTimer > 0 ? 'Reality Marble' : (state.tgTimer > 0 ? 'Vitrification' : (state.endless ? 'Endless Night' : 'Fuyuki Night'));
+  document.getElementById('hudStage').textContent = state.ubwTimer > 0 ? 'Reality Marble' : (state.tgTimer > 0 ? 'Vitrification' : (state.dpTimer > 0 ? 'Kill Room' : (state.endless ? 'Endless Night' : 'Night Shift')));
   const boss = enemies.find(e => e.boss && !e.dead), bossEl = document.getElementById('bossBar');
   if (boss) { bossEl.classList.remove('hidden'); document.getElementById('bossName').textContent = boss.name; document.getElementById('bossFill').style.width = `${Math.max(0, (boss.hp / boss.maxHp) * 100)}%`; }
   else bossEl.classList.add('hidden');
   const npBtn = document.getElementById('npBtn'), npArc = document.getElementById('npArc'), npPct = document.getElementById('npPct'), circ = 232.5;
   npBtn.querySelector('.np-label').textContent = getSelectedChar().npLabel;
-  if (state.ubwTimer > 0 || state.tgTimer > 0) {
-    const rem = state.ubwTimer > 0 ? state.ubwTimer : state.tgTimer, dur = state.ubwTimer > 0 ? state.ubwDuration : state.tgDuration;
+  if (state.ubwTimer > 0 || state.tgTimer > 0 || state.dpTimer > 0) {
+    const rem = state.ubwTimer > 0 ? state.ubwTimer : (state.tgTimer > 0 ? state.tgTimer : state.dpTimer);
+    const dur = state.ubwTimer > 0 ? state.ubwDuration : (state.tgTimer > 0 ? state.tgDuration : state.dpDuration);
     npArc.style.strokeDashoffset = circ * (1 - rem / dur); npPct.textContent = `${rem.toFixed(1)}s`;
     npBtn.classList.remove('ready'); npBtn.classList.add('active');
   } else {
@@ -175,8 +186,8 @@ function renderLevelUpChoices() {
     } else if (p.kind === 'qp') {
       btn.innerHTML = `<div class="choice-icon">💰</div><div class="choice-info"><div class="choice-head"><span class="choice-title">QP Treasure Bag</span><span class="choice-badge badge-util">+${p.val} QP</span></div><div class="choice-desc">All slots maxed! Claim bonus QP for the Shop.</div></div>`;
     } else {
-      const isAss = player && player.charId === 'assassin';
-      btn.innerHTML = `<div class="choice-icon">${isAss ? '🍙' : '🍲'}</div><div class="choice-info"><div class="choice-head"><span class="choice-title">${isAss ? 'Onigiri Feast' : 'Mapo Tofu Feast'}</span><span class="choice-badge badge-util">+${p.val} HP</span></div><div class="choice-desc">Restores health immediately.</div></div>`;
+      const isAss = player && player.charId === 'assassin', isDx = player && player.charId === 'dexter';
+      btn.innerHTML = `<div class="choice-icon">${isAss ? '🍙' : (isDx ? '🥪' : '🍲')}</div><div class="choice-info"><div class="choice-head"><span class="choice-title">${isAss ? 'Onigiri Feast' : (isDx ? 'Cuban Sandwich Feast' : 'Mapo Tofu Feast')}</span><span class="choice-badge badge-util">+${p.val} HP</span></div><div class="choice-desc">Restores health immediately.</div></div>`;
     }
     btn.addEventListener('click', () => {
       sfx.coin();
@@ -218,7 +229,7 @@ function openNextChest() {
     } else { const qp = Math.round((35 + Math.random() * 30) * st.greed); state.runQP += qp; rewards.push({ icon: '💰', name: `+${qp} QP`, sub: 'Treasury' }); }
   }
   const bonusQP = Math.round((20 + rewards.length * 16) * st.greed); state.runQP += bonusQP;
-  document.getElementById('chestHeader').textContent = evoId ? '★ NOBLE PHANTASM EVOLVED!' : '✦ Holy Grail Relic';
+  document.getElementById('chestHeader').textContent = evoId ? '★ WEAPON EVOLVED!' : '✦ Relic Chest';
   document.getElementById('chestSub').textContent = `Relic opened! Bonus +${bonusQP} QP granted.`;
   document.getElementById('chestScreen').classList.remove('hidden');
   rewards.forEach((rw, i) => setTimeout(() => {
@@ -266,18 +277,19 @@ function triggerVictory() {
 }
 function endRun(victory) { resetJoystick(); state.mode = 'end'; finalizeSave(); showEndScreen(victory, 0); }
 
-// Wire UI Buttons
-const openServants = () => { sfx.unlock(); state.mode = 'servant'; hideAllScreens(); document.getElementById('servantMsg').textContent = ''; renderServantRoster(); document.getElementById('servantScreen').classList.remove('hidden'); };
+// Wire UI Buttons safely
+const openServants = () => { sfx.unlock(); state.mode = 'servant'; hideAllScreens(); const m = document.getElementById('servantMsg'); if (m) m.textContent = ''; renderServantRoster(); document.getElementById('servantScreen').classList.remove('hidden'); };
 const openShop = () => { sfx.unlock(); state.mode = 'shop'; hideAllScreens(); renderShop(); document.getElementById('shopScreen').classList.remove('hidden'); };
 const backToTitle = () => { state.mode = 'title'; hideAllScreens(); refreshMenuUI(); document.getElementById('titleScreen').classList.remove('hidden'); };
 
-document.getElementById('playBtn').addEventListener('click', newRun);
-document.getElementById('shopBtn').addEventListener('click', openShop);
-document.getElementById('shopCloseBtn').addEventListener('click', backToTitle);
-document.getElementById('servantBtn').addEventListener('click', openServants);
-document.getElementById('menuServantPreview').addEventListener('click', openServants);
-document.getElementById('servantCloseBtn').addEventListener('click', backToTitle);
-document.getElementById('refundBtn').addEventListener('click', () => { const ref = calculateRefundTotal(); if (ref <= 0) return; save.qp += ref; save.powerUps = {}; persistSave(); sfx.chest(); renderShop(); refreshMenuUI(); });
+onId('playBtn', 'click', newRun);
+onId('shopBtn', 'click', openShop);
+onId('shopCloseBtn', 'click', backToTitle);
+onId('servantBtn', 'click', openServants);
+onId('menuServantPreview', 'click', openServants);
+onId('servantCloseBtn', 'click', backToTitle);
+onId('refundBtn', 'click', () => { const ref = calculateRefundTotal(); if (ref <= 0) return; save.qp += ref; save.powerUps = {}; persistSave(); sfx.chest(); renderShop(); refreshMenuUI(); });
+
 const grantDevQP = (btn) => {
   sfx.unlock();
   save.qp = (Number(save.qp) || 0) + 5000;
@@ -292,21 +304,22 @@ document.addEventListener('click', (e) => {
   const b = e.target && e.target.closest ? e.target.closest('#devQpShopBtn, #devQpRosterBtn') : null;
   if (b) grantDevQP(b);
 });
+
 const toggleAudio = () => { save.soundOn = !save.soundOn; persistSave(); if (save.soundOn) sfx.unlock(); refreshMenuUI(); };
-document.getElementById('menuAudioBtn').addEventListener('click', toggleAudio);
-document.getElementById('hudAudioBtn').addEventListener('click', toggleAudio);
-document.getElementById('pauseBtn').addEventListener('click', togglePause);
-document.getElementById('resumeBtn').addEventListener('click', togglePause);
-document.getElementById('pauseShopExitBtn').addEventListener('click', () => endRun(false));
-document.getElementById('npBtn').addEventListener('touchstart', (e) => { e.stopPropagation(); sfx.unlock(); triggerUBW(); }, { passive: true });
-document.getElementById('npBtn').addEventListener('click', (e) => { e.stopPropagation(); sfx.unlock(); triggerUBW(); });
-document.getElementById('rerollBtn').addEventListener('click', () => { if (state.rerollsLeft <= 0) return; state.rerollsLeft--; sfx.slash(); renderLevelUpChoices(); });
-document.getElementById('skipBtn').addEventListener('click', () => { if (state.skipsLeft <= 0) return; state.skipsLeft--; state.runQP += 10; sfx.coin(); document.getElementById('levelUpScreen').classList.add('hidden'); state.mode = 'playing'; });
-document.getElementById('chestOkBtn').addEventListener('click', () => { document.getElementById('chestScreen').classList.add('hidden'); if (state.pendingChests > 0) openNextChest(); else state.mode = 'playing'; });
-document.getElementById('endEndlessBtn').addEventListener('click', () => { state.runQP = 0; state.endless = true; hideAllScreens(); document.getElementById('hud').classList.remove('hidden'); state.mode = 'playing'; showToast('Endless Night Begins!', 2.2); });
-document.getElementById('endRetryBtn').addEventListener('click', newRun);
-document.getElementById('endShopBtn').addEventListener('click', openShop);
-document.getElementById('endMenuBtn').addEventListener('click', backToTitle);
+onId('menuAudioBtn', 'click', toggleAudio);
+onId('hudAudioBtn', 'click', toggleAudio);
+onId('pauseBtn', 'click', togglePause);
+onId('resumeBtn', 'click', togglePause);
+onId('pauseShopExitBtn', 'click', () => endRun(false));
+onId('npBtn', 'touchstart', (e) => { e.stopPropagation(); sfx.unlock(); triggerUBW(); }, { passive: true });
+onId('npBtn', 'click', (e) => { e.stopPropagation(); sfx.unlock(); triggerUBW(); });
+onId('rerollBtn', 'click', () => { if (state.rerollsLeft <= 0) return; state.rerollsLeft--; sfx.slash(); renderLevelUpChoices(); });
+onId('skipBtn', 'click', () => { if (state.skipsLeft <= 0) return; state.skipsLeft--; state.runQP += 10; sfx.coin(); document.getElementById('levelUpScreen').classList.add('hidden'); state.mode = 'playing'; });
+onId('chestOkBtn', 'click', () => { document.getElementById('chestScreen').classList.add('hidden'); if (state.pendingChests > 0) openNextChest(); else state.mode = 'playing'; });
+onId('endEndlessBtn', 'click', () => { state.runQP = 0; state.endless = true; hideAllScreens(); document.getElementById('hud').classList.remove('hidden'); state.mode = 'playing'; showToast('Endless Night Begins!', 2.2); });
+onId('endRetryBtn', 'click', newRun);
+onId('endShopBtn', 'click', openShop);
+onId('endMenuBtn', 'click', backToTitle);
 
 // Boot
 resize();
@@ -316,8 +329,12 @@ let lastTs = performance.now();
 function frame(ts) {
   const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
   lastTs = ts;
-  update(dt);
-  render(ts);
+  try {
+    update(dt);
+    render(ts);
+  } catch (err) {
+    if (window.showGameErr) window.showGameErr(err && err.message ? err.message : String(err));
+  }
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
