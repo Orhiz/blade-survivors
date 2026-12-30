@@ -9,6 +9,7 @@ const state = {
   kills: 0, runQP: 0, rerollsLeft: 0, skipsLeft: 0, shake: 0, hitFlash: 0,
   ubwTimer: 0, ubwDuration: 10, ubwBlend: 0, ubwFireCd: 0, ubwQuoteTimer: 0,
   tgTimer: 0, tgDuration: 6, tgBlend: 0, tgPulseCd: 0,
+  dpTimer: 0, dpDuration: 8, dpBlend: 0, dpPulseCd: 0,
   spawnTimer: 0, waveEventDone: {}, breakableTimer: 0,
   camX: 0, camY: 0, pendingChests: 0, toastTimer: 0, defeatTimer: 0
 };
@@ -55,26 +56,27 @@ function computeStats() {
   const pu = save.powerUps;
   const ch = (player && player.charId && CHARS[player.charId]) ? CHARS[player.charId] : getSelectedChar();
   const lvP = (id) => (player && player.passives[id]) ? player.passives[id] : 0;
-  const might = 1 + (pu.might || 0) * 0.05 + lvP('azoth') * 0.10 + lvP('whetstone') * 0.10;
-  const armor = (pu.armor || 0) + lvP('shroud') + lvP('stillness');
-  const maxHp = Math.round((100 + lvP('shroud') * 12 + lvP('stillness') * 12) * (1 + (pu.maxHp || 0) * 0.10) * (ch.hpMult || 1));
+  const might = 1 + (pu.might || 0) * 0.05 + lvP('azoth') * 0.10 + lvP('whetstone') * 0.10 + lvP('code_of_harry') * 0.10;
+  const armor = (pu.armor || 0) + lvP('shroud') + lvP('stillness') + lvP('wooden_slide_box');
+  const maxHp = Math.round((100 + lvP('shroud') * 12 + lvP('stillness') * 12 + lvP('wooden_slide_box') * 12) * (1 + (pu.maxHp || 0) * 0.10) * (ch.hpMult || 1));
   const recovery = 0.1 + (pu.recovery || 0) * 0.2 + lvP('pendant') * 0.4;
-  let cd = 1 - (pu.cooldown || 0) * 0.04 - lvP('circuit') * 0.08 - lvP('gale_step') * 0.08;
+  let cd = 1 - (pu.cooldown || 0) * 0.04 - lvP('circuit') * 0.08 - lvP('gale_step') * 0.08 - lvP('apron_kit') * 0.08;
   if (state.ubwTimer > 0) cd *= 0.62;
   else if (state.tgTimer > 0) cd *= 0.70;
+  else if (state.dpTimer > 0) cd *= 0.66;
   cd = Math.max(0.32, cd);
-  const area = 1 + (pu.area || 0) * 0.08 + lvP('jewel') * 0.12 + lvP('kodachi_oil') * 0.12;
-  const projSpeed = 1 + (pu.speed || 0) * 0.12 + lvP('hawkeye') * 0.15 + lvP('vitrification') * 0.15;
-  const duration = 1 + (pu.duration || 0) * 0.15 + lvP('pendant') * 0.14 + lvP('kodachi_oil') * 0.10;
+  const area = 1 + (pu.area || 0) * 0.08 + lvP('jewel') * 0.12 + lvP('kodachi_oil') * 0.12 + lvP('duct_tape') * 0.12;
+  const projSpeed = 1 + (pu.speed || 0) * 0.12 + lvP('hawkeye') * 0.15 + lvP('vitrification') * 0.15 + lvP('veterinarian_alias') * 0.15;
+  const duration = 1 + (pu.duration || 0) * 0.15 + lvP('pendant') * 0.14 + lvP('kodachi_oil') * 0.10 + lvP('duct_tape') * 0.10;
   const amount = pu.amount || 0;
-  const moveSpeed = 178 * (ch.spdMult || 1) * (1 + (pu.moveSpeed || 0) * 0.07 + lvP('reinforce') * 0.14 + lvP('footwork') * 0.14) * (state.ubwTimer > 0 ? 1.18 : (state.tgTimer > 0 ? 1.24 : 1));
-  const magnet = 98 * (1 + (pu.magnet || 0) * 0.25 + lvP('reinforce') * 0.22 + lvP('footwork') * 0.18);
-  const luck = 1 + (pu.luck || 0) * 0.10 + lvP('golden') * 0.10 + lvP('discipline') * 0.10;
-  const growth = 1 + (pu.growth || 0) * 0.06 + lvP('golden') * 0.06 + lvP('discipline') * 0.06;
+  const moveSpeed = 178 * (ch.spdMult || 1) * (1 + (pu.moveSpeed || 0) * 0.07 + lvP('reinforce') * 0.14 + lvP('footwork') * 0.14 + lvP('nitrile_gloves') * 0.14) * (state.ubwTimer > 0 ? 1.18 : (state.tgTimer > 0 ? 1.24 : (state.dpTimer > 0 ? 1.26 : 1)));
+  const magnet = 98 * (1 + (pu.magnet || 0) * 0.25 + lvP('reinforce') * 0.22 + lvP('footwork') * 0.18 + lvP('nitrile_gloves') * 0.18);
+  const luck = 1 + (pu.luck || 0) * 0.10 + lvP('golden') * 0.10 + lvP('discipline') * 0.10 + lvP('neat_monster') * 0.10;
+  const growth = 1 + (pu.growth || 0) * 0.06 + lvP('golden') * 0.06 + lvP('discipline') * 0.06 + lvP('neat_monster') * 0.06;
   const curse = 1 + (pu.curse || 0) * 0.10;
-  const greed = 1 + (pu.greed || 0) * 0.15 + lvP('golden') * 0.15 + lvP('discipline') * 0.14 + (pu.curse || 0) * 0.10;
+  const greed = 1 + (pu.greed || 0) * 0.15 + lvP('golden') * 0.15 + lvP('discipline') * 0.14 + lvP('neat_monster') * 0.14 + (pu.curse || 0) * 0.10;
   const npRate = 1 + (pu.npRate || 0) * 0.15;
-  const crit = ch.baseCrit + lvP('hawkeye') * 0.04 + lvP('vitrification') * 0.05 + (pu.luck || 0) * 0.03 + (state.ubwTimer > 0 ? 0.30 : (state.tgTimer > 0 ? 0.35 : 0));
+  const crit = ch.baseCrit + lvP('hawkeye') * 0.04 + lvP('vitrification') * 0.05 + lvP('veterinarian_alias') * 0.04 + (pu.luck || 0) * 0.03 + (state.ubwTimer > 0 ? 0.30 : (state.tgTimer > 0 ? 0.35 : (state.dpTimer > 0 ? 0.38 : 0)));
   return { might, armor, maxHp, recovery, cd, area, projSpeed, duration, amount, moveSpeed, magnet, luck, growth, curse, greed, npRate, crit };
 }
 
@@ -116,6 +118,7 @@ function newRun() {
   state.shake = 0; state.hitFlash = 0;
   state.ubwTimer = 0; state.ubwBlend = 0; state.ubwFireCd = 0; state.ubwQuoteTimer = 0;
   state.tgTimer = 0; state.tgBlend = 0; state.tgPulseCd = 0;
+  state.dpTimer = 0; state.dpBlend = 0; state.dpPulseCd = 0;
   state.spawnTimer = 0; state.waveEventDone = {}; state.breakableTimer = 2;
   state.camX = 0; state.camY = 0; state.pendingChests = 0; state.defeatTimer = 0;
   player = {
@@ -154,7 +157,7 @@ function killEnemy(e) {
   if (e.dead) return;
   e.dead = true; state.kills++;
   const st = computeStats();
-  if (state.ubwTimer <= 0 && state.tgTimer <= 0) player.np = Math.min(100, player.np + (e.npVal || 1.0) * st.npRate);
+  if (state.ubwTimer <= 0 && state.tgTimer <= 0 && state.dpTimer <= 0) player.np = Math.min(100, player.np + (e.npVal || 1.0) * st.npRate);
   addBurst(e.x, e.y, e.burstColor || '#dc2626', e.boss ? 28 : (e.elite ? 14 : 6), e.boss ? 220 : 125);
   if (e.boss) {
     state.shake = Math.max(state.shake, 16); sfx.explode();
@@ -254,12 +257,13 @@ function updateWaveDirector(dt) {
 
 function triggerUBW() {
   if (state.mode !== 'playing' || !player) return;
-  if (state.ubwTimer > 0 || state.tgTimer > 0) return;
+  if (state.ubwTimer > 0 || state.tgTimer > 0 || state.dpTimer > 0) return;
   if (player.np < 100) { showToast(`NP Gauge: ${Math.floor(player.np)}%`, 1.2); return; }
   sfx.ubw();
   const st = computeStats();
   player.np = 0;
   if (player.charId === 'assassin') { activateTsubameGaeshi(st); return; }
+  if (player.charId === 'dexter') { activateDarkPassenger(st); return; }
   state.ubwDuration = 10 * st.duration; state.ubwTimer = state.ubwDuration;
   state.ubwQuoteTimer = 2.6; state.ubwFireCd = 0.08; state.shake = 18; state.hitFlash = 0.35;
   player.iFrames = Math.max(player.iFrames, 1.5);
@@ -329,6 +333,40 @@ function updateSpecials(dt) {
     }
     if (state.tgTimer <= 0) { state.tgTimer = 0; document.getElementById('ubwBanner').classList.add('hidden'); showToast('Vitrification Faded...', 1.5); }
   } else state.tgBlend = Math.max(0, state.tgBlend - dt * 1.4);
+  updateDarkPassenger(dt);
+}
+
+function activateDarkPassenger(st) {
+  state.dpDuration = 8.0 * st.duration; state.dpTimer = state.dpDuration;
+  state.dpPulseCd = 0.35; state.ubwQuoteTimer = 2.4; state.shake = 14; state.hitFlash = 0.28;
+  player.iFrames = Math.max(player.iFrames, 1.35);
+  const b = document.getElementById('ubwBanner');
+  document.getElementById('ubwTitle').textContent = 'DARK PASSENGER';
+  document.getElementById('ubwQuote').textContent = '"Tonight\'s the night..."';
+  b.classList.remove('hidden');
+  enemyShots.length = 0;
+  explosions.push({ x: player.x, y: player.y, r: 0, maxR: 260 * st.area, color: '#dc2626', life: 0.42, maxLife: 0.42, hitSet: new Set(), dmg: 45 });
+  for (const e of enemies) {
+    if (Math.hypot(e.x - player.x, e.y - player.y) < 320 * st.area) e.slowTimer = Math.max(e.slowTimer || 0, 2.0);
+  }
+}
+
+function updateDarkPassenger(dt) {
+  if (state.dpTimer > 0) {
+    player.np = 0; state.dpTimer -= dt; state.dpBlend = Math.min(1, state.dpBlend + dt * 2.8);
+    state.ubwQuoteTimer -= dt;
+    if (state.ubwQuoteTimer <= 0) document.getElementById('ubwBanner').classList.add('hidden');
+    state.dpPulseCd -= dt;
+    if (state.dpPulseCd <= 0) {
+      state.dpPulseCd = 0.42; sfx.slash();
+      const st = computeStats(), tgt = nearestEnemy(player.x, player.y, 460);
+      const ang = tgt ? Math.atan2(tgt.y - player.y, tgt.x - player.x) : Math.atan2(player.facingY, player.facingX);
+      [-0.28, 0.28].forEach(off => slashes.push({ x: player.x, y: player.y, ang: ang + off, r: 112 * st.area, life: 0.20, maxLife: 0.20, arcHalf: 0.85, lineW: 13, coreW: 4, color: '#dc2626', coreColor: '#fecaca', dmg: 40, hitSet: new Set() }));
+      const spd = 620 * st.projSpeed;
+      projectiles.push({ kind: 'm99_evo', x: player.x, y: player.y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, ang, dmg: 26, pierce: 2, r: 9, life: 1.0, hitSet: new Set(), evo: true });
+    }
+    if (state.dpTimer <= 0) { state.dpTimer = 0; document.getElementById('ubwBanner').classList.add('hidden'); showToast('Dark Passenger Subsided...', 1.5); }
+  } else state.dpBlend = Math.max(0, state.dpBlend - dt * 1.4);
 }
 
 function fireWeapon(id, lv, evo) {
@@ -388,6 +426,46 @@ function fireWeapon(id, lv, evo) {
       const ang = base + (i - (n - 1) / 2) * (evo ? 0.14 : 0.11), spd = (evo ? 680 : 560) * st.projSpeed;
       projectiles.push({ kind: evo ? 'judgement_key' : 'black_key', x: player.x, y: player.y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, ang, dmg: dmgBase, pierce: evo ? 4 : (lv >= 5 ? 2 : 1), r: (evo ? 12 : 8) * area, life: 1.25, hitSet: new Set(), evo });
     }
+  } else if (id === 'kill_knife') {
+    sfx.slash();
+    const target = nearestEnemy(player.x, player.y, 340);
+    const base = target ? Math.atan2(target.y - player.y, target.x - player.x) : faceAng;
+    const strikes = evo ? 2 : (lv >= 5 ? 2 : 1);
+    for (let k = 0; k < strikes; k++) {
+      slashes.push({ x: player.x, y: player.y, ang: base + (strikes === 2 ? (k === 0 ? -0.32 : 0.32) : 0), r: (evo ? 118 : 84) * area, life: 0.18, maxLife: 0.18, arcHalf: evo ? 1.05 : 0.85, lineW: evo ? 16 : 11, coreW: 4, color: evo ? '#ef4444' : '#cbd5e1', coreColor: '#ffffff', dmg: dmgBase * (evo ? 1.2 : 1), hitSet: new Set(), evo });
+    }
+    if (evo) slashes.push({ x: player.x, y: player.y, ang: base + Math.PI, r: 92 * area, life: 0.2, maxLife: 0.2, arcHalf: 0.9, lineW: 13, coreW: 3, color: '#991b1b', coreColor: '#fecaca', dmg: dmgBase * 0.9, hitSet: new Set(), evo });
+  } else if (id === 'm99_syringe') {
+    const n = Math.min(7, 2 + Math.floor(lv / 2) + st.amount + (evo ? 2 : 0)); sfx.arrow();
+    const target = nearestEnemy(player.x, player.y, 600);
+    const base = target ? Math.atan2(target.y - player.y, target.x - player.x) : faceAng;
+    for (let i = 0; i < n; i++) {
+      const ang = base + (i - (n - 1) / 2) * (evo ? 0.16 : 0.13), spd = (evo ? 660 : 540) * st.projSpeed;
+      projectiles.push({ kind: evo ? 'm99_evo' : 'm99_dart', x: player.x, y: player.y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, ang, dmg: dmgBase, pierce: evo ? 4 : 1, r: (evo ? 11 : 8) * area, life: 1.25, hitSet: new Set(), evo });
+    }
+  } else if (id === 'bone_saw') {
+    const n = Math.min(5, 1 + Math.floor(lv / 3) + st.amount + (evo ? 2 : 0)); sfx.slash();
+    const target = nearestEnemy(player.x, player.y, 500);
+    const base = target ? Math.atan2(target.y - player.y, target.x - player.x) : faceAng;
+    for (let i = 0; i < n; i++) {
+      const ang = base + (i - (n - 1) / 2) * 0.28, spd = (evo ? 460 : 390) * st.projSpeed;
+      projectiles.push({ kind: evo ? 'dismember_saw' : 'bone_saw', x: player.x, y: player.y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, spin: 0, dmg: dmgBase, r: (evo ? 24 : 16) * area, life: 1.55 * st.duration, maxLife: 1.55 * st.duration, hitCdMap: new Map(), evo });
+    }
+  } else if (id === 'plastic_drop') {
+    const n = Math.min(8, 2 + Math.floor(lv * 0.7) + st.amount + (evo ? 3 : 0));
+    for (let i = 0; i < n; i++) {
+      let tx = player.x + (Math.random() - 0.5) * 340, ty = player.y + (Math.random() - 0.5) * 260;
+      if (enemies.length && Math.random() < 0.85) { const e = enemies[Math.floor(Math.random() * enemies.length)]; tx = e.x + (Math.random() - 0.5) * 28; ty = e.y + (Math.random() - 0.5) * 28; }
+      fallingSwords.push({ kind: 'plastic_wrap', tx, ty, delay: 0.20 + i * 0.06, r: (evo ? 74 : 52) * area, dmg: dmgBase, struck: false, linger: evo ? 0.95 : 0.45, evo });
+    }
+  } else if (id === 'cleaver_throw') {
+    const n = Math.min(5, 1 + Math.floor(lv / 3) + st.amount + (evo ? 2 : 0)); sfx.slash();
+    const target = nearestEnemy(player.x, player.y, 580);
+    const base = target ? Math.atan2(target.y - player.y, target.x - player.x) : faceAng;
+    for (let i = 0; i < n; i++) {
+      const ang = base + (i - (n - 1) / 2) * 0.22, spd = (evo ? 540 : 450) * st.projSpeed;
+      projectiles.push({ kind: evo ? 'butcher_cleaver' : 'cleaver', x: player.x, y: player.y, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, ang, dmg: dmgBase, pierce: evo ? 6 : 3, r: (evo ? 18 : 13) * area, life: 1.35, hitSet: new Set(), evo });
+    }
   } else if (id === 'monohoshizao') {
     sfx.slash();
     const target = nearestEnemy(player.x, player.y, 360);
@@ -437,7 +515,7 @@ function fireWeapon(id, lv, evo) {
 function updateOrbitals(id, spinDir, cdField, sparkCol) {
   if (!player.weapons[id]) return;
   const st = computeStats(), lv = player.weapons[id], evo = !!player.evolved[id];
-  const count = id === 'rho_aias' ? (evo ? 7 : Math.min(6, 2 + Math.floor(lv / 2) + st.amount)) : (evo ? 6 : Math.min(5, 2 + Math.floor(lv / 2) + st.amount));
+  const count = (id === 'rho_aias' || id === 'blood_slides') ? (evo ? 7 : Math.min(6, 2 + Math.floor(lv / 2) + st.amount)) : (evo ? 6 : Math.min(5, 2 + Math.floor(lv / 2) + st.amount));
   const orbitR = (evo ? 85 : 67) * st.area, rad = (evo ? 22 : 17) * st.area;
   const dmg = WEAPONS[id].baseDmg * (1 + (lv - 1) * 0.18) * (evo ? 1.8 : 1);
   for (let i = 0; i < count; i++) {
@@ -463,7 +541,7 @@ function updateWeapons(dt) {
   const st = computeStats();
   orbitalAngle += dt * ((player.evolved.rho_aias || player.evolved.tempest_guard) ? 3.2 : 2.35);
   for (const id of Object.keys(player.weapons)) {
-    if (id === 'rho_aias' || id === 'tempest_guard') continue;
+    if (id === 'rho_aias' || id === 'tempest_guard' || id === 'blood_slides') continue;
     weaponTimers[id] = (weaponTimers[id] || 0) - dt;
     if (weaponTimers[id] <= 0) {
       weaponTimers[id] = WEAPONS[id].baseCd * st.cd * (player.evolved[id] ? 0.80 : 1);
@@ -472,6 +550,7 @@ function updateWeapons(dt) {
   }
   updateOrbitals('rho_aias', 1, 'aiasCd', '#f472b6');
   updateOrbitals('tempest_guard', -1.25, 'tempestCd', '#c4b5fd');
+  updateOrbitals('blood_slides', 0.95, 'slideCd', '#ef4444');
 }
 
 function checkBreakableHit(x, y, r) {
@@ -512,16 +591,17 @@ function collectPickup(g) {
   } else if (g.type === 'tofu') {
     sfx.coin(); const heal = Math.round(g.val * (1 + (save.powerUps.maxHp || 0) * 0.1));
     player.hp = Math.min(player.maxHp, player.hp + heal);
-    addFloat(player.x, player.y - 18, `+${heal} HP (${player.charId === 'assassin' ? 'Rice Ball!' : 'Mapo Tofu!'})`, '#34d399', 14);
+    const food = player.charId === 'assassin' ? 'Rice Ball!' : (player.charId === 'dexter' ? 'Pork Sandwich!' : 'Mapo Tofu!');
+    addFloat(player.x, player.y - 18, `+${heal} HP (${food})`, '#34d399', 14);
   } else if (g.type === 'spark') {
     sfx.coin(); player.np = Math.min(100, player.np + g.val); addFloat(player.x, player.y - 18, `NP +${g.val}%`, '#f97316', 14);
   } else if (g.type === 'magnet') {
     sfx.chest(); for (const o of gems) if (o.type === 'gem' || o.type === 'qp') o.mag = true;
-    showToast(player.charId === 'assassin' ? 'Wind Calls! Gathering All Essence!' : 'Leyline Surge! Gathering All Mana!', 1.8);
+    showToast(player.charId === 'assassin' ? 'Wind Calls! Gathering All Essence!' : (player.charId === 'dexter' ? 'Blood Trail! Gathering All Evidence!' : 'Leyline Surge! Gathering All Mana!'), 1.8);
   } else if (g.type === 'purge') {
     sfx.ubw(); state.hitFlash = 0.4; enemyShots.length = 0;
     for (const e of enemies) if (!e.boss) killEnemy(e);
-    showToast(player.charId === 'assassin' ? 'Gate Cleared!' : 'Baptismal Purge!', 1.8);
+    showToast(player.charId === 'assassin' ? 'Gate Cleared!' : (player.charId === 'dexter' ? 'Clean Sweep! No Trace Left!' : 'Baptismal Purge!'), 1.8);
   } else if (g.type === 'chest') { state.pendingChests++; openNextChest(); }
 }
 
@@ -540,7 +620,7 @@ function update(dt) {
   const st = computeStats();
   if (st.maxHp !== player.maxHp) { const diff = st.maxHp - player.maxHp; player.maxHp = st.maxHp; if (diff > 0) player.hp += diff; player.hp = Math.min(player.hp, player.maxHp); }
   player.hp = Math.min(player.maxHp, player.hp + st.recovery * dt);
-  if (state.ubwTimer <= 0 && state.tgTimer <= 0) player.np = Math.min(100, player.np + 0.9 * st.npRate * dt);
+  if (state.ubwTimer <= 0 && state.tgTimer <= 0 && state.dpTimer <= 0) player.np = Math.min(100, player.np + 0.9 * st.npRate * dt);
   if (player.iFrames > 0) player.iFrames -= dt;
   if (player.hurtAnimTimer > 0) player.hurtAnimTimer -= dt;
   if (player.atkAnimTimer > 0) player.atkAnimTimer -= dt;
@@ -558,7 +638,7 @@ function update(dt) {
 
   for (let i = projectiles.length - 1; i >= 0; i--) {
     const p = projectiles[i]; p.life -= dt;
-    if (p.kind === 'kanshou' || p.kind === 'overedge') {
+    if (p.kind === 'kanshou' || p.kind === 'overedge' || p.kind === 'bone_saw' || p.kind === 'dismember_saw') {
       p.spin += dt * (p.kind === 'overedge' ? 20 : 16);
       const prog = 1 - p.life / p.maxLife;
       if (prog > 0.36) {
@@ -594,6 +674,7 @@ function update(dt) {
         if (Math.hypot(e.x - p.x, e.y - p.y) < p.r + e.r) {
           p.hitSet.add(e); const d = Math.hypot(p.vx, p.vy) || 1;
           damageEnemy(e, p.dmg, p.vx / d, p.vy / d, p.kind === 'excalibur_beam' ? 140 : 50);
+          if (p.kind === 'm99_dart' || p.kind === 'm99_evo') e.slowTimer = Math.max(e.slowTimer || 0, p.evo ? 2.4 : 1.5);
           if (p.kind === 'caladbolg' || p.kind === 'caladbolg_evo') {
             sfx.explode(); state.shake = Math.max(state.shake, p.evo ? 8 : 5);
             explosions.push({ x: p.x, y: p.y, r: 8, maxR: p.expR, color: p.evo ? '#c084fc' : '#a78bfa', life: 0.36, maxLife: 0.36, hitSet: new Set(), dmg: p.dmg * 1.15, pull: !!p.evo });
@@ -611,7 +692,7 @@ function update(dt) {
       f.delay -= dt;
       if (f.delay <= 0) {
         f.struck = true; sfx.slash(); addBurst(f.tx, f.ty, f.evo ? '#f5c451' : '#7dd3fc', 7, 110); checkBreakableHit(f.tx, f.ty, f.r);
-        for (const e of enemies) if (!e.dead && Math.hypot(e.x - f.tx, e.y - f.ty) < f.r + e.r) damageEnemy(e, f.dmg, 0, 0, 40);
+        for (const e of enemies) if (!e.dead && Math.hypot(e.x - f.tx, e.y - f.ty) < f.r + e.r) { damageEnemy(e, f.dmg, 0, 0, 40); if (f.kind === 'plastic_wrap') e.slowTimer = Math.max(e.slowTimer || 0, f.evo ? 2.2 : 1.3); }
       }
     } else { f.linger -= dt; if (f.linger <= 0) fallingSwords.splice(i, 1); }
   }
@@ -649,11 +730,14 @@ function update(dt) {
     if (e.hitFlash > 0) e.hitFlash -= dt;
     if (e.aiasCd > 0) e.aiasCd -= dt;
     if (e.tempestCd > 0) e.tempestCd -= dt;
+    if (e.slideCd > 0) e.slideCd -= dt;
+    if (e.slowTimer > 0) e.slowTimer -= dt;
     e.anim += dt * 7;
     const dx = player.x - e.x, dy = player.y - e.y, dist = Math.hypot(dx, dy) || 1;
     if (!e.boss && dist > 980) { const a = Math.random() * Math.PI * 2; e.x = player.x + Math.cos(a) * 560; e.y = player.y + Math.sin(a) * 480; continue; }
     e.vx *= Math.pow(0.06, dt); e.vy *= Math.pow(0.06, dt);
-    e.x += ((dx / dist) * e.spd + e.vx) * dt; e.y += ((dy / dist) * e.spd + e.vy) * dt;
+    const slowMult = e.slowTimer > 0 ? 0.42 : 1;
+    e.x += ((dx / dist) * e.spd * slowMult + e.vx) * dt; e.y += ((dy / dist) * e.spd * slowMult + e.vy) * dt;
     if (e.shooter && dist < 560) {
       e.shootCd -= dt;
       if (e.shootCd <= 0) {
@@ -722,6 +806,11 @@ function render(now) {
   }
 
   for (const f of fallingSwords) {
+    if (f.kind === 'plastic_wrap') {
+      if (!f.struck) { ctx.strokeStyle = f.evo ? 'rgba(239,68,68,0.8)' : 'rgba(226,232,240,0.65)'; ctx.lineWidth = 2; ctx.strokeRect(f.tx - f.r * 0.8, f.ty - f.r * 0.8, f.r * 1.6, f.r * 1.6); }
+      else { const al = Math.max(0, f.linger / (f.evo ? 0.95 : 0.45)); ctx.save(); ctx.globalAlpha = al * 0.42; ctx.fillStyle = f.evo ? '#7f1d1d' : '#cbd5e1'; ctx.fillRect(f.tx - f.r * 0.85, f.ty - f.r * 0.85, f.r * 1.7, f.r * 1.7); ctx.globalAlpha = al; ctx.strokeStyle = f.evo ? '#ef4444' : '#f8fafc'; ctx.lineWidth = 2.5; ctx.strokeRect(f.tx - f.r * 0.85, f.ty - f.r * 0.85, f.r * 1.7, f.r * 1.7); ctx.restore(); }
+      continue;
+    }
     if (f.kind === 'shadow_cut') {
       if (!f.struck) { ctx.strokeStyle = f.evo ? 'rgba(56,189,248,0.8)' : 'rgba(167,139,250,0.7)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(f.tx, f.ty, f.r, 0, Math.PI * 2); ctx.stroke(); }
       else { const al = Math.max(0, f.linger / 0.32); ctx.save(); ctx.translate(f.tx, f.ty); ctx.globalAlpha = al; ctx.strokeStyle = f.evo ? '#38bdf8' : '#c4b5fd'; ctx.lineWidth = 8 * al; ctx.beginPath(); ctx.moveTo(-f.r * 0.9, -f.r * 0.65); ctx.lineTo(f.r * 0.9, f.r * 0.65); ctx.stroke(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3 * al; ctx.stroke(); ctx.restore(); }
@@ -792,6 +881,18 @@ function render(now) {
     }
   }
 
+  if (player.weapons.blood_slides) {
+    const evo = !!player.evolved.blood_slides, slides = evo ? 7 : Math.min(6, 2 + Math.floor(player.weapons.blood_slides / 2) + stNow.amount);
+    const orbitR = (evo ? 85 : 67) * stNow.area;
+    for (let i = 0; i < slides; i++) {
+      const a = 0.95 * orbitalAngle + (Math.PI * 2 * i) / slides;
+      ctx.save(); ctx.translate(player.x + Math.cos(a) * orbitR, player.y + Math.sin(a) * orbitR); ctx.rotate(a + Math.PI / 2);
+      ctx.fillStyle = 'rgba(226,232,240,0.45)'; ctx.strokeStyle = evo ? '#ef4444' : '#f8fafc'; ctx.lineWidth = 1.8;
+      ctx.fillRect(-10, -5, 20, 10); ctx.strokeRect(-10, -5, 20, 10);
+      ctx.fillStyle = '#dc2626'; ctx.beginPath(); ctx.arc(0, 0, evo ? 4.2 : 3.2, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    }
+  }
+
   for (const s of slashes) {
     const a = Math.max(0, s.life / s.maxLife), halfArc = s.arcHalf || 1.1;
     ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.ang); ctx.globalAlpha = a;
@@ -801,7 +902,21 @@ function render(now) {
   }
 
   for (const p of projectiles) {
-    if (p.kind === 'kanshou' || p.kind === 'overedge') {
+    if (p.kind === 'bone_saw' || p.kind === 'dismember_saw') {
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.spin);
+      ctx.fillStyle = p.evo ? '#991b1b' : '#cbd5e1'; ctx.strokeStyle = p.evo ? '#fca5a5' : '#334155'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, 0, p.r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#18181b'; ctx.beginPath(); ctx.arc(0, 0, p.r * 0.35, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+    } else if (p.kind === 'm99_dart' || p.kind === 'm99_evo') {
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.ang);
+      ctx.fillStyle = p.evo ? '#2dd4bf' : '#67e8f9'; ctx.fillRect(-9, -2.5, 16, 5);
+      ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(7, 0); ctx.lineTo(14, 0); ctx.stroke(); ctx.restore();
+    } else if (p.kind === 'cleaver' || p.kind === 'butcher_cleaver') {
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.ang);
+      ctx.fillStyle = p.evo ? '#991b1b' : '#cbd5e1'; ctx.strokeStyle = p.evo ? '#fecaca' : '#1f2937'; ctx.lineWidth = 2;
+      ctx.fillRect(-8, -9, 20, 14); ctx.strokeRect(-8, -9, 20, 14);
+      ctx.fillStyle = '#5c3420'; ctx.fillRect(-17, -4, 10, 6); ctx.restore();
+    } else if (p.kind === 'kanshou' || p.kind === 'overedge') {
       if (typeof drawKanshouProj === 'function' && drawKanshouProj(p)) continue;
       ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.spin);
       const s = p.kind === 'overedge' ? 24 : 13;
@@ -838,6 +953,11 @@ function render(now) {
   if (state.tgBlend > 0.01) {
     const g = ctx.createRadialGradient(viewW / 2, viewH / 2, viewW * 0.22, viewW / 2, viewH / 2, viewW * 0.72);
     g.addColorStop(0, 'rgba(99,102,241,0)'); g.addColorStop(1, `rgba(30,27,75,${0.48 * state.tgBlend})`);
+    ctx.fillStyle = g; ctx.fillRect(0, 0, viewW, viewH);
+  }
+  if (state.dpBlend > 0.01) {
+    const g = ctx.createRadialGradient(viewW / 2, viewH / 2, viewW * 0.2, viewW / 2, viewH / 2, viewW * 0.72);
+    g.addColorStop(0, 'rgba(15,61,68,0)'); g.addColorStop(1, `rgba(127,29,29,${0.48 * state.dpBlend})`);
     ctx.fillStyle = g; ctx.fillRect(0, 0, viewW, viewH);
   }
   if (state.hitFlash > 0) { ctx.fillStyle = `rgba(220,38,38,${state.hitFlash * 0.65})`; ctx.fillRect(0, 0, viewW, viewH); }
