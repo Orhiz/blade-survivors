@@ -94,14 +94,14 @@ function updateHUD() {
   document.getElementById('hpText').textContent = `${Math.ceil(player.hp)} / ${player.maxHp}`;
   document.getElementById('reviveText').textContent = player.revivalsLeft > 0 ? ` · 🕊️${player.revivalsLeft}` : '';
   document.getElementById('hudTimer').textContent = fmtTime(state.time);
-  document.getElementById('hudStage').textContent = state.ubwTimer > 0 ? 'Reality Marble' : (state.tgTimer > 0 ? 'Vitrification' : (state.endless ? 'Endless Night' : 'Fuyuki Night'));
+  document.getElementById('hudStage').textContent = state.ubwTimer > 0 ? 'Reality Marble' : (state.tgTimer > 0 ? 'Vitrification' : (state.dpTimer > 0 ? 'Kill Room' : (state.endless ? 'Endless Night' : 'Night Shift')));
   const boss = enemies.find(e => e.boss && !e.dead), bossEl = document.getElementById('bossBar');
   if (boss) { bossEl.classList.remove('hidden'); document.getElementById('bossName').textContent = boss.name; document.getElementById('bossFill').style.width = `${Math.max(0, (boss.hp / boss.maxHp) * 100)}%`; }
   else bossEl.classList.add('hidden');
   const npBtn = document.getElementById('npBtn'), npArc = document.getElementById('npArc'), npPct = document.getElementById('npPct'), circ = 232.5;
   npBtn.querySelector('.np-label').textContent = getSelectedChar().npLabel;
-  if (state.ubwTimer > 0 || state.tgTimer > 0) {
-    const rem = state.ubwTimer > 0 ? state.ubwTimer : state.tgTimer, dur = state.ubwTimer > 0 ? state.ubwDuration : state.tgDuration;
+  if (state.ubwTimer > 0 || state.tgTimer > 0 || state.dpTimer > 0) {
+    const rem = state.ubwTimer > 0 ? state.ubwTimer : (state.tgTimer > 0 ? state.tgTimer : state.dpTimer), dur = state.ubwTimer > 0 ? state.ubwDuration : (state.tgTimer > 0 ? state.tgDuration : state.dpDuration);
     npArc.style.strokeDashoffset = circ * (1 - rem / dur); npPct.textContent = `${rem.toFixed(1)}s`;
     npBtn.classList.remove('ready'); npBtn.classList.add('active');
   } else {
@@ -175,8 +175,8 @@ function renderLevelUpChoices() {
     } else if (p.kind === 'qp') {
       btn.innerHTML = `<div class="choice-icon">💰</div><div class="choice-info"><div class="choice-head"><span class="choice-title">QP Treasure Bag</span><span class="choice-badge badge-util">+${p.val} QP</span></div><div class="choice-desc">All slots maxed! Claim bonus QP for the Shop.</div></div>`;
     } else {
-      const isAss = player && player.charId === 'assassin';
-      btn.innerHTML = `<div class="choice-icon">${isAss ? '🍙' : '🍲'}</div><div class="choice-info"><div class="choice-head"><span class="choice-title">${isAss ? 'Onigiri Feast' : 'Mapo Tofu Feast'}</span><span class="choice-badge badge-util">+${p.val} HP</span></div><div class="choice-desc">Restores health immediately.</div></div>`;
+      const isAss = player && player.charId === 'assassin', isDx = player && player.charId === 'dexter';
+      btn.innerHTML = `<div class="choice-icon">${isAss ? '🍙' : (isDx ? '🥪' : '🍲')}</div><div class="choice-info"><div class="choice-head"><span class="choice-title">${isAss ? 'Onigiri Feast' : (isDx ? 'Cuban Sandwich Feast' : 'Mapo Tofu Feast')}</span><span class="choice-badge badge-util">+${p.val} HP</span></div><div class="choice-desc">Restores health immediately.</div></div>`;
     }
     btn.addEventListener('click', () => {
       sfx.coin();
@@ -218,7 +218,7 @@ function openNextChest() {
     } else { const qp = Math.round((35 + Math.random() * 30) * st.greed); state.runQP += qp; rewards.push({ icon: '💰', name: `+${qp} QP`, sub: 'Treasury' }); }
   }
   const bonusQP = Math.round((20 + rewards.length * 16) * st.greed); state.runQP += bonusQP;
-  document.getElementById('chestHeader').textContent = evoId ? '★ NOBLE PHANTASM EVOLVED!' : '✦ Holy Grail Relic';
+  document.getElementById('chestHeader').textContent = evoId ? '★ WEAPON EVOLVED!' : '✦ Relic Chest';
   document.getElementById('chestSub').textContent = `Relic opened! Bonus +${bonusQP} QP granted.`;
   document.getElementById('chestScreen').classList.remove('hidden');
   rewards.forEach((rw, i) => setTimeout(() => {
